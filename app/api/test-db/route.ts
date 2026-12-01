@@ -5,42 +5,49 @@
 //   return Response.json({ ok: true, base: m.connection.name });
 // }
 
-import { NextResponse } from "next/server";
-import mongoose from "mongoose";
-import { connectDB } from "@/lib/db"; // ajusta o caminho conforme o teu projeto
+import mongoose from 'mongoose'
 
-export async function GET() {
-  const inicio = Date.now();
+const MONGODB_URI = process.env.MONGODB_URI as string
+
+if (!MONGODB_URI) {
+  throw new Error('⚠️ Defina a variável de ambiente MONGODB_URI no .env.local')
+}
+
+// Tipagem segura para o cache
+interface MongooseGlobal {
+  conn: typeof mongoose | null
+  promise: Promise<typeof mongoose> | null
+}
+
+// Adiciona a propriedade ao objeto global
+declare global {
+  // eslint-disable-next-line no-var
+  var mongooseGlobal: MongooseGlobal | undefined
+}
+
+// Inicializa o cache se ainda não existir
+const cached: MongooseGlobal = global.mongooseGlobal ?? {
+  conn: null,
+  promise: null,
+}
+
+export async function connectDB() {
+  if (cached.conn) return cached.conn
+
+  if (!cached.promise) {
+    cached.promise = mongoose.connect(MONGODB_URI, {
+      dbName: 'explique',
+      bufferCommands: false,
+    })
+  }
 
   try {
-    await connectDB();
-
-    // Garante que o ping ao servidor MongoDB responde de facto
-    const adminDb = mongoose.connection.db?.admin();
-    const ping = adminDb ? await adminDb.ping() : null;
-
-    return NextResponse.json(
-      {
-        ok: true,
-        mensagem: "Conexão ao MongoDB estabelecida com sucesso.",
-        baseDeDados: mongoose.connection.name,
-        estadoConexao: mongoose.connection.readyState, // 1 = conectado
-        pingOk: ping?.ok === 1,
-        latenciaMs: Date.now() - inicio,
-      },
-      { status: 200 }
-    );
-  } catch (erro) {
-    console.error("Erro ao testar conexão com o MongoDB:", erro);
-
-    return NextResponse.json(
-      {
-        ok: false,
-        mensagem: "Falha ao conectar ao MongoDB.",
-        latenciaMs: Date.now() - inicio,
-        detalhe: erro instanceof Error ? erro.message : "Erro desconhecido",
-      },
-      { status: 500 }
-    );
+    cached.conn = await cached.promise
+  } catch (error) {
+    cached.promise = null
+    throw error
   }
+
+  global.mongooseGlobal = cached
+  return cached.conn
 }
