@@ -13,50 +13,46 @@
 //   return g._mongoose;
 // }
 
-import mongoose from 'mongoose'
+import mongoose from "mongoose";
 
-const MONGODB_URI = process.env.MONGODB_URI as string
-
-if (!MONGODB_URI) {
-  throw new Error('⚠️ Defina a variável de ambiente MONGODB_URI no .env.local')
-}
-
-// Tipagem segura para o cache
 interface MongooseGlobal {
-  conn: typeof mongoose | null
-  promise: Promise<typeof mongoose> | null
+  conn: typeof mongoose | null;
+  promise: Promise<typeof mongoose> | null;
 }
 
-// Adiciona a propriedade ao objeto global
 declare global {
   // eslint-disable-next-line no-var
-  var mongooseGlobal: MongooseGlobal | undefined
+  var mongooseGlobal: MongooseGlobal | undefined;
 }
 
-// Inicializa o cache se ainda não existir
 const cached: MongooseGlobal = global.mongooseGlobal ?? {
   conn: null,
   promise: null,
-}
+};
 
 export async function connectDB() {
-  if (cached.conn) return cached.conn
+  const uri = process.env.MONGODB_URI;
+
+  if (!uri) {
+    throw new Error("⚠️ Defina a variável de ambiente MONGODB_URI no .env.local");
+  }
+
+  if (cached.conn) return cached.conn;
 
   if (!cached.promise) {
-    cached.promise = mongoose.connect(MONGODB_URI, {
-      dbName: 'explique',
+    cached.promise = mongoose.connect(uri, {
+      dbName: "explique",
       bufferCommands: false,
-    })
+    });
   }
 
-  
   try {
-    cached.conn = await cached.promise
+    cached.conn = await cached.promise;
   } catch (error) {
-    cached.promise = null
-    throw error
+    cached.promise = null;
+    throw error;
   }
 
-  global.mongooseGlobal = cached
-  return cached.conn
+  global.mongooseGlobal = cached;
+  return cached.conn;
 }
