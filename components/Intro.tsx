@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 // import Lottie from "lottie-react";
 import { DotLottieReact } from '@lottiefiles/dotlottie-react';
+import { Button } from "@/components/ui/button"
 
 
 
@@ -24,8 +25,9 @@ export default function Intro() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-white text-black">
       {/* Topo */}
-      <header className="px-4 py-5 text-center">
-        <h1 className="text-xl font-bold text-brand">Meu Explicador</h1>
+      <header className="px-4 py-5 text-gray-800  mt-4">
+        <h1 className="text-5xl font-extrabold text-brand ml-4">Meu </h1>
+        <h1 className="text-5xl font-extrabold text-brand ml-23 mt-[-3]">Explicador</h1>
       </header>
 
       {/* Centro: carrossel */}
@@ -72,18 +74,19 @@ export default function Intro() {
 
         {ultimo ? (
           <Link
-            href="/login"
+            href="/inscricao"
             className="block w-full rounded-xl bg-brand py-3 text-center font-semibold text-brand-contrast"
           >
             Começar
           </Link>
         ) : (
-          <button
+          <Button
             onClick={() => setI(i + 1)}
             className="w-full rounded-xl bg-brand py-3 font-semibold text-brand-contrast"
+            variant="secondary"
           >
             Seguinte
-          </button>
+          </Button>
         )}
       </footer>
     </main>
