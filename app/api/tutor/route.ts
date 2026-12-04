@@ -179,7 +179,7 @@ import OpenAI from "openai";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-// export const runtime = "nodejs";
+// export const runtime = "nodejs";sfdg
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY
