@@ -318,7 +318,7 @@
 
 import { GoogleGenAI, Type } from "@google/genai";
 
-export const runtime = "nodejs";
+// export const runtime = "nodejs";
 
 const apiKey = process.env.GEMINI_API_KEY;
 const model = process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
