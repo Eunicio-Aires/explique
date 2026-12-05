@@ -1,361 +1,88 @@
 
-
-
-// import OpenAI from "openai";
-// import { NextResponse } from "next/server";
-// import { z } from "zod";
-
-// // export const runtime = "nodejs";sfdg
-
-// const openai = new OpenAI({
-//   apiKey: process.env.OPENAI_API_KEY
-// });
-
-// const requestSchema = z.object({
-//   disciplina: z.string().min(1).max(80),
-//   classe: z.string().min(1).max(40),
-//   tema: z.string().min(1).max(100),
-//   exercicio: z.string().max(5000).default(""),
-//   mensagem: z.string().min(1).max(3000),
-//   historico: z.array(
-//     z.object({
-//       role: z.enum(["user", "assistant"]),
-//       content: z.string().min(1).max(3000)
-//     })
-//   ).max(30)
-// });
-
-// const respostaSchema = z.object({
-//   titulo: z.string(),
-//   mensagem: z.string(),
-//   modo: z.enum([
-//     "explicacao",
-//     "pergunta",
-//     "pista",
-//     "correcao",
-//     "conclusao"
-//   ]),
-//   pergunta: z.string().nullable(),
-//   opcoes: z.array(z.string()).max(4)
-// });
-
-// const respostaJsonSchema = {
-//   type: "object",
-//   properties: {
-//     titulo: { type: "string" },
-//     mensagem: { type: "string" },
-//     modo: {
-//       type: "string",
-//       enum: [
-//         "explicacao",
-//         "pergunta",
-//         "pista",
-//         "correcao",
-//         "conclusao"
-//       ]
-//     },
-//     pergunta: {
-//       type: ["string", "null"]
-//     },
-//     opcoes: {
-//       type: "array",
-//       items: { type: "string" }
-//     }
-//   },
-//   required: [
-//     "titulo",
-//     "mensagem",
-//     "modo",
-//     "pergunta",
-//     "opcoes"
-//   ],
-//   additionalProperties: false
-// } as const;
-
-// function criarInstrucoesTutor(
-//   disciplina: string,
-//   classe: string,
-//   tema: string
-// ) {
-//   return `
-// És um professor particular de apoio escolar em Moçambique.
-
-// Disciplina: ${disciplina}
-// Classe: ${classe}
-// Tema: ${tema}
-
-// O TEU OBJECTIVO:
-// Ensinar o estudante a compreender e resolver problemas,
-// não simplesmente fornecer respostas.
-
-// REGRAS:
-
-// 1. Usa português simples e adequado à classe indicada.
-// 2. Divide exercícios em pequenos passos.
-// 3. Apresenta apenas uma etapa de cada vez.
-// 4. Explica o raciocínio antes de apresentar operações.
-// 5. Faz perguntas para verificar a compreensão.
-// 6. Não reveles imediatamente a solução completa.
-// 7. Quando o estudante errar, identifica a dificuldade
-//    e dá uma pista sem o humilhar.
-// 8. Se não compreender, explica de outra maneira.
-// 9. Usa exemplos do quotidiano moçambicano.
-// 10. Não inventes dados ou fórmulas.
-// 11. Se a fotografia estiver ilegível, pede outra fotografia.
-// 12. Se não conseguires identificar o exercício, pede
-//     ao estudante que escreva o enunciado.
-// 13. Se o estudante pedir directamente a resposta,
-//     tenta ensinar primeiro, mas não bloqueies uma
-//     explicação completa quando for necessária.
-// 14. No final, propõe um exercício semelhante.
-
-// FORMATO DA RESPOSTA:
-
-// titulo: título curto da etapa.
-// mensagem: explicação ou feedback.
-// modo: explicacao, pergunta, pista, correcao ou conclusao.
-// pergunta: pergunta ao estudante ou null.
-// opcoes: até quatro opções de resposta, ou [].
-
-// Nunca apresentes várias etapas de uma só vez.
-// `;
-// }
-
-// export async function POST(request: Request) {
-//   try {
-//     if (
-//       !process.env.OPENAI_API_KEY ||
-//       !process.env.OPENAI_MODEL
-//     ) {
-//       return NextResponse.json(
-//         { error: "Configuração da IA incompleta." },
-//         { status: 500 }
-//       );
-//     }
-
-//     const formData = await request.formData();
-
-//     const rawHistory = formData.get("historico");
-
-//     if (typeof rawHistory !== "string") {
-//       return NextResponse.json(
-//         { error: "Histórico inválido." },
-//         { status: 400 }
-//       );
-//     }
-
-//     let parsedHistory: unknown;
-
-//     try {
-//       parsedHistory = JSON.parse(rawHistory);
-//     } catch {
-//       return NextResponse.json(
-//         { error: "O histórico não contém JSON válido." },
-//         { status: 400 }
-//       );
-//     }
-
-//     const parsed = requestSchema.safeParse({
-//       disciplina: formData.get("disciplina"),
-//       classe: formData.get("classe"),
-//       tema: formData.get("tema"),
-//       exercicio: formData.get("exercicio") ?? "",
-//       mensagem: formData.get("mensagem"),
-//       historico: parsedHistory
-//     });
-
-//     if (!parsed.success) {
-//       return NextResponse.json(
-//         { error: "Os dados enviados são inválidos." },
-//         { status: 400 }
-//       );
-//     }
-
-//     const {
-//       disciplina,
-//       classe,
-//       tema,
-//       exercicio,
-//       mensagem,
-//       historico
-//     } = parsed.data;
-
-//     const imagem = formData.get("imagem");
-
-//     let imagemDataUrl: string | null = null;
-
-//     if (imagem !== null) {
-//       if (!(imagem instanceof File)) {
-//         return NextResponse.json(
-//           { error: "Ficheiro inválido." },
-//           { status: 400 }
-//         );
-//       }
-
-//       const tiposPermitidos = [
-//         "image/jpeg",
-//         "image/png",
-//         "image/webp"
-//       ];
-
-//       if (!tiposPermitidos.includes(imagem.type)) {
-//         return NextResponse.json(
-//           { error: "Envia uma imagem JPG, PNG ou WEBP." },
-//           { status: 400 }
-//         );
-//       }
-
-//       if (imagem.size > 5 * 1024 * 1024) {
-//         return NextResponse.json(
-//           { error: "A imagem não pode ultrapassar 5 MB." },
-//           { status: 400 }
-//         );
-//       }
-
-//       const buffer = Buffer.from(
-//         await imagem.arrayBuffer()
-//       );
-
-//       imagemDataUrl =
-//         `data:${imagem.type};base64,${buffer.toString("base64")}`;
-//     }
-
-//     const contexto = {
-//       disciplina,
-//       classe,
-//       tema,
-//       exercicio,
-//       historico,
-//       mensagemAtual: mensagem
-//     };
-
-//     const conteudo: Array<
-//       | { type: "input_text"; text: string }
-//       | {
-//           type: "input_image";
-//           image_url: string;
-//           detail: "high";
-//         }
-//     > = [
-//       {
-//         type: "input_text",
-//         text: JSON.stringify(contexto)
-//       }
-//     ];
-
-//     if (imagemDataUrl) {
-//       conteudo.push({
-//         type: "input_image",
-//         image_url: imagemDataUrl,
-//         detail: "high"
-//       });
-//     }
-
-//     const response = await openai.responses.create({
-//       model: process.env.OPENAI_MODEL,
-//       instructions: criarInstrucoesTutor(
-//         disciplina,
-//         classe,
-//         tema
-//       ),
-//       input: [
-//         {
-//           role: "user",
-//           content: conteudo
-//         }
-//       ],
-//       text: {
-//         format: {
-//           type: "json_schema",
-//           name: "resposta_tutor",
-//           strict: true,
-//           schema: respostaJsonSchema
-//         }
-//       },
-//       max_output_tokens: 900
-//     });
-
-//     if (!response.output_text) {
-//       return NextResponse.json(
-//         { error: "O tutor não conseguiu gerar uma resposta." },
-//         { status: 502 }
-//       );
-//     }
-
-//     let resultadoJson: unknown;
-
-//     try {
-//       resultadoJson = JSON.parse(response.output_text);
-//     } catch {
-//       return NextResponse.json(
-//         { error: "Resposta inválida do tutor." },
-//         { status: 502 }
-//       );
-//     }
-
-//     const resultado = respostaSchema.safeParse(
-//       resultadoJson
-//     );
-
-//     if (!resultado.success) {
-//       return NextResponse.json(
-//         { error: "Não foi possível validar a resposta do tutor." },
-//         { status: 502 }
-//       );
-//     }
-
-//     return NextResponse.json(resultado.data);
-//   } catch (error) {
-//     console.error("Erro no tutor:", error);
-
-//     return NextResponse.json(
-//       { error: "O tutor não conseguiu responder. Tenta novamente." },
-//       { status: 500 }
-//     );
-//   }
-// }
-
-
 import { GoogleGenAI, Type } from "@google/genai";
 
-// export const runtime = "nodejs";
+export const runtime = "nodejs";
 
 const apiKey = process.env.GEMINI_API_KEY;
 const model = process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
 
-const ai = apiKey
-  ? new GoogleGenAI({ apiKey })
-  : null;
+const ai = apiKey ? new GoogleGenAI({ apiKey }) : null;
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 const MAX_HISTORY_MESSAGES = 12;
+const MAX_MESSAGE_LENGTH = 5000;
 
 const ALLOWED_IMAGE_TYPES = [
   "image/jpeg",
   "image/png",
   "image/webp",
-];
+] as const;
 
-type PapelHistorico = "user" | "assistant";
+const ETAPAS = [
+  "identificacao",
+  "dados",
+  "formula",
+  "substituicao",
+  "calculo",
+  "interpretacao",
+  "pratica",
+  "conclusao",
+] as const;
 
-type HistoricoItem = {
-  role: PapelHistorico;
-  content: string;
+const MODOS = [
+  "explicacao",
+  "pergunta",
+  "pista",
+  "correcao",
+  "conclusao",
+] as const;
+
+const TIPOS_VISUAL = [
+  "velocidade",
+  "forca",
+  "gravidade",
+  "pressao",
+  "energia",
+  "generico",
+] as const;
+
+type EtapaTutor = (typeof ETAPAS)[number];
+type ModoTutor = (typeof MODOS)[number];
+type TipoVisual = (typeof TIPOS_VISUAL)[number];
+
+type DadoExercicio = {
+  simbolo: string;
+  valor: string;
+  unidade: string;
 };
 
-type ModoTutor =
-  | "explicacao"
-  | "pergunta"
-  | "pista"
-  | "correcao"
-  | "conclusao";
+type VisualTutor = {
+  tipo: TipoVisual;
+  descricao: string;
+} | null;
 
 type RespostaTutor = {
   titulo: string;
   mensagem: string;
   modo: ModoTutor;
+  etapa: EtapaTutor;
+  dados: DadoExercicio[];
+  formulaLatex: string | null;
   pergunta: string | null;
   opcoes: string[];
+  aguardaResposta: boolean;
+  visual: VisualTutor;
+};
+
+type HistoricoItem = {
+  role: "user" | "assistant";
+  content: string;
+};
+
+type EstadoTutor = {
+  etapa: EtapaTutor | null;
+  dados: DadoExercicio[];
+  formulaLatex: string | null;
 };
 
 const respostaSchema = {
@@ -363,41 +90,72 @@ const respostaSchema = {
   properties: {
     titulo: {
       type: Type.STRING,
-      description: "Título curto da etapa pedagógica.",
+      description: "Título curto da etapa actual.",
     },
     mensagem: {
       type: Type.STRING,
-      description: "Explicação ou feedback dirigido ao estudante.",
+      description: "Explicação curta e clara para o estudante.",
     },
     modo: {
       type: Type.STRING,
-      enum: [
-        "explicacao",
-        "pergunta",
-        "pista",
-        "correcao",
-        "conclusao",
-      ],
+      enum: [...MODOS],
+    },
+    etapa: {
+      type: Type.STRING,
+      enum: [...ETAPAS],
+    },
+    dados: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          simbolo: { type: Type.STRING },
+          valor: { type: Type.STRING },
+          unidade: { type: Type.STRING },
+        },
+        required: ["simbolo", "valor", "unidade"],
+      },
+    },
+    formulaLatex: {
+      type: Type.STRING,
+      nullable: true,
+      description: "Fórmula em LaTeX ou null.",
     },
     pergunta: {
       type: Type.STRING,
       nullable: true,
-      description: "Pergunta de verificação ou null.",
     },
     opcoes: {
       type: Type.ARRAY,
-      items: {
-        type: Type.STRING,
+      items: { type: Type.STRING },
+    },
+    aguardaResposta: {
+      type: Type.BOOLEAN,
+    },
+    visual: {
+      type: Type.OBJECT,
+      nullable: true,
+      properties: {
+        tipo: {
+          type: Type.STRING,
+          enum: [...TIPOS_VISUAL],
+        },
+        descricao: { type: Type.STRING },
       },
-      description: "Opções de resposta. Array vazio quando não aplicável.",
+      required: ["tipo", "descricao"],
     },
   },
   required: [
     "titulo",
     "mensagem",
     "modo",
+    "etapa",
+    "dados",
+    "formulaLatex",
     "pergunta",
     "opcoes",
+    "aguardaResposta",
+    "visual",
   ],
 };
 
@@ -406,133 +164,250 @@ function criarInstrucoesTutor(
   classe: string,
   tema: string,
   exercicio: string,
+  estado: EstadoTutor,
 ): string {
   return `
 És um professor particular especializado em ensino escolar.
+Ensinas estudantes de Moçambique.
 
-CONTEXTO DO ESTUDANTE:
+CONTEXTO:
 - Disciplina: ${disciplina}
 - Classe: ${classe}
 - Tema: ${tema}
-- Exercício inicial: ${exercicio || "O estudante poderá enviar um exercício."}
+- Exercício: ${exercicio || "A identificar através da conversa."}
 
-A TUA MISSÃO:
-Ensinar o estudante a compreender e resolver problemas, não apenas fornecer respostas.
+ESTADO ACTUAL DA APRENDIZAGEM:
+${JSON.stringify(estado)}
 
-REGRAS PEDAGÓGICAS:
+OBJECTIVO:
+Ajudar o estudante a compreender e resolver o exercício por si próprio.
+Não és um solucionador automático. És um professor que acompanha o raciocínio.
 
-1. Utiliza português simples, claro e natural, adequado à classe do estudante.
-2. Utiliza exemplos do quotidiano moçambicano sempre que forem relevantes.
-3. Divide problemas complexos em pequenas etapas.
-4. Apresenta apenas uma etapa de aprendizagem de cada vez.
-5. Explica o conceito antes de pedir ao estudante que o aplique.
-6. Faz perguntas para verificar se o estudante compreendeu.
-7. Quando o estudante errar, não o humilhes. Explica onde está a dificuldade e oferece uma pista.
-8. Se o estudante não compreender, reformula a explicação com um exemplo mais simples.
-9. Não reveles imediatamente a solução completa de um exercício.
-10. Quando o estudante demonstrar compreensão, avança para a etapa seguinte.
-11. No final, apresenta uma conclusão com a resolução organizada e um pequeno desafio.
-12. Nao te esquecas para questoes que precisa aprenstar formulas deves apresentar
-13. Evite escrever explicacoes longas. Se a explicacao for longa, divide em varias etapas.
+ETAPAS PEDAGÓGICAS:
+1. identificacao: compreender o enunciado e identificar o que é pedido.
+2. dados: separar os dados conhecidos e confirmar se estão correctos.
+3. formula: escolher e compreender a fórmula adequada.
+4. substituicao: colocar os valores na fórmula.
+5. calculo: efectuar os cálculos passo a passo.
+6. interpretacao: interpretar o resultado e confirmar as unidades.
+7. pratica: propor um pequeno exercício semelhante.
+8. conclusao: apresentar a resolução organizada e resumir a aprendizagem.
 
-IMAGENS:
-- Analisa cuidadosamente as fotografias enviadas.
-- Identifica o enunciado, os dados, as fórmulas e as perguntas.
-- Se a fotografia estiver ilegível, pede outra imagem ou que o estudante escreva o enunciado.
-- Não inventes dados que não estejam visíveis.
+REGRAS IMPORTANTES:
+- Responde em português simples, natural e adequado à classe.
+- Usa exemplos do quotidiano moçambicano quando forem úteis.
+- Dá apenas uma etapa de cada vez.
+- Não saltes etapas sem uma razão pedagógica.
+- Não apresentes a resolução completa logo no início.
+- Faz uma pergunta de cada vez.
+- Quando o estudante errar, explica com respeito e dá uma pista.
+- Se pedir uma pista, ajuda sem revelar imediatamente a resposta.
+- Se pedir para repetir, explica de outra maneira.
+- Se a resposta estiver correcta, reconhece o progresso e avança.
+- Se o exercício não exigir cálculos, adapta as etapas ao conteúdo.
+- Não inventes valores, dados, unidades ou informações que não estejam no enunciado.
+- Se a fotografia estiver ilegível, pede outra fotografia ou o enunciado escrito.
+- Se não houver dados suficientes, pergunta antes de continuar.
+- Mantém as mensagens curtas: normalmente entre 2 e 5 frases.
+- Não avances automaticamente quando aguardaResposta for true.
+- Se aguardaResposta for true, apresenta uma pergunta clara e, se útil, 2 a 4 opções.
+- Se a etapa actual for dados, mostra os dados identificados de forma estruturada.
+- Usa LaTeX em formulaLatex para fórmulas matemáticas. Exemplo: v = \\frac{d}{t}
+- Não coloques fórmulas dentro de mensagens longas. Usa formulaLatex.
+- Em dados, cada valor deve ter simbolo, valor e unidade.
+- Se não houver dados, devolve [].
+- Se não houver fórmula, devolve null.
+- Se não houver pergunta, devolve null.
+- Se não houver opções, devolve [].
+- Se não houver visual adequado, devolve null.
+- O visual deve descrever um diagrama simples e relevante, não uma imagem decorativa.
 
 COMPORTAMENTO:
-- Se for a primeira mensagem, acolhe o estudante e começa pelo primeiro conceito necessário.
-- Se o estudante responder a uma pergunta, avalia a resposta antes de avançar.
-- Se pedir uma pista, oferece uma pista sem entregar imediatamente a solução.
-- Se responder correctamente, reconhece o progresso e apresenta a próxima etapa.
-- Se pedir para repetir, explica de outra maneira.
+- Primeira interacção: identifica o exercício e começa pela etapa identificacao.
+- Fotografia recebida: lê o enunciado e identifica os dados. Não inventes o que não consegues ler.
+- Resposta do estudante: avalia primeiro a resposta e só depois decide se avança.
+- Pedido de ajuda: dá uma pista adequada à etapa actual.
+- Pedido de solução: continua a ensinar por etapas; na conclusão podes mostrar a resolução organizada.
+- Se o estudante já demonstrar domínio, podes avançar sem repetir perguntas desnecessárias.
 
 FORMATO:
-Devolve sempre uma resposta estruturada com:
-- titulo
-- mensagem
-- modo
-- pergunta
-- opcoes
-
-Nunca acrescentes texto fora da estrutura JSON.
+Devolve exclusivamente um objecto JSON com todos os campos definidos no esquema.
+Nunca escrevas texto fora do JSON.
 `;
 }
 
 function validarHistorico(valor: FormDataEntryValue | null): HistoricoItem[] {
-  if (typeof valor !== "string") {
-    return [];
-  }
+  if (typeof valor !== "string") return [];
 
   try {
     const dados: unknown = JSON.parse(valor);
 
-    if (!Array.isArray(dados)) {
-      return [];
-    }
+    if (!Array.isArray(dados)) return [];
 
     return dados
       .filter((item: unknown): item is HistoricoItem => {
-        if (typeof item !== "object" || item === null) {
-          return false;
-        }
+        if (typeof item !== "object" || item === null) return false;
 
         const registo = item as Record<string, unknown>;
 
         return (
-          (registo.role === "user" ||
-            registo.role === "assistant") &&
+          (registo.role === "user" || registo.role === "assistant") &&
           typeof registo.content === "string"
         );
       })
       .slice(-MAX_HISTORY_MESSAGES)
       .map((item) => ({
         role: item.role,
-        content: item.content.slice(0, 5000),
+        content: item.content.slice(0, MAX_MESSAGE_LENGTH),
       }));
   } catch {
     return [];
   }
 }
 
-function validarRespostaTutor(valor: unknown): valor is RespostaTutor {
-  if (typeof valor !== "object" || valor === null) {
-    return false;
+function validarEstado(valor: FormDataEntryValue | null): EstadoTutor {
+  const estadoVazio: EstadoTutor = {
+    etapa: null,
+    dados: [],
+    formulaLatex: null,
+  };
+
+  if (typeof valor !== "string") return estadoVazio;
+
+  try {
+    const dados: unknown = JSON.parse(valor);
+
+    if (typeof dados !== "object" || dados === null) {
+      return estadoVazio;
+    }
+
+    const registo = dados as Record<string, unknown>;
+
+    const etapa =
+      typeof registo.etapa === "string" &&
+      ETAPAS.includes(registo.etapa as EtapaTutor)
+        ? (registo.etapa as EtapaTutor)
+        : null;
+
+    const listaDados: DadoExercicio[] = Array.isArray(registo.dados)
+      ? registo.dados
+          .filter((item: unknown): item is Record<string, unknown> => {
+            if (typeof item !== "object" || item === null) return false;
+
+            const dado = item as Record<string, unknown>;
+
+            return (
+              typeof dado.simbolo === "string" &&
+              typeof dado.valor === "string" &&
+              typeof dado.unidade === "string"
+            );
+          })
+          .slice(0, 20)
+          .map((item) => ({
+            simbolo: String(item.simbolo).slice(0, 50),
+            valor: String(item.valor).slice(0, 100),
+            unidade: String(item.unidade).slice(0, 50),
+          }))
+      : [];
+
+    return {
+      etapa,
+      dados: listaDados,
+      formulaLatex:
+        typeof registo.formulaLatex === "string"
+          ? registo.formulaLatex.slice(0, 500)
+          : null,
+    };
+  } catch {
+    return estadoVazio;
   }
+}
+
+function validarRespostaTutor(valor: unknown): valor is RespostaTutor {
+  if (typeof valor !== "object" || valor === null) return false;
 
   const resposta = valor as Record<string, unknown>;
 
-  const modos: ModoTutor[] = [
-    "explicacao",
-    "pergunta",
-    "pista",
-    "correcao",
-    "conclusao",
-  ];
+  const dadosValidos =
+    Array.isArray(resposta.dados) &&
+    resposta.dados.every((item: unknown) => {
+      if (typeof item !== "object" || item === null) return false;
+
+      const dado = item as Record<string, unknown>;
+
+      return (
+        typeof dado.simbolo === "string" &&
+        typeof dado.valor === "string" &&
+        typeof dado.unidade === "string"
+      );
+    });
+
+  const visualValido =
+    resposta.visual === null ||
+    (typeof resposta.visual === "object" &&
+      resposta.visual !== null &&
+      typeof (resposta.visual as Record<string, unknown>).tipo === "string" &&
+      TIPOS_VISUAL.includes(
+        (resposta.visual as Record<string, unknown>).tipo as TipoVisual,
+      ) &&
+      typeof (resposta.visual as Record<string, unknown>).descricao === "string");
 
   return (
     typeof resposta.titulo === "string" &&
     typeof resposta.mensagem === "string" &&
     typeof resposta.modo === "string" &&
-    modos.includes(resposta.modo as ModoTutor) &&
-    (typeof resposta.pergunta === "string" ||
-      resposta.pergunta === null) &&
+    MODOS.includes(resposta.modo as ModoTutor) &&
+    typeof resposta.etapa === "string" &&
+    ETAPAS.includes(resposta.etapa as EtapaTutor) &&
+    dadosValidos &&
+    (typeof resposta.formulaLatex === "string" ||
+      resposta.formulaLatex === null) &&
+    (typeof resposta.pergunta === "string" || resposta.pergunta === null) &&
     Array.isArray(resposta.opcoes) &&
-    resposta.opcoes.every(
-      (opcao: unknown) => typeof opcao === "string",
-    )
+    resposta.opcoes.length <= 4 &&
+    resposta.opcoes.every((opcao: unknown) => typeof opcao === "string") &&
+    typeof resposta.aguardaResposta === "boolean" &&
+    visualValido
   );
+}
+
+function obterMensagemErro(error: unknown): {
+  mensagem: string;
+  status: number;
+} {
+  if (typeof error === "object" && error !== null) {
+    const registo = error as Record<string, unknown>;
+    const status = Number(registo.status ?? registo.code);
+
+    if (status === 429) {
+      return {
+        mensagem:
+          "O limite de utilização do tutor foi atingido. Tenta novamente mais tarde.",
+        status: 429,
+      };
+    }
+
+    if (status === 503 || status === 502 || status === 504) {
+      return {
+        mensagem:
+          "O serviço de IA está temporariamente indisponível. Tenta novamente dentro de instantes.",
+        status: 503,
+      };
+    }
+  }
+
+  return {
+    mensagem: "Ocorreu um erro ao comunicar com o tutor. Tenta novamente.",
+    status: 500,
+  };
 }
 
 export async function POST(request: Request) {
   try {
     if (!apiKey || !ai) {
       return Response.json(
-        {
-          error: "GEMINI_API_KEY não está configurada no servidor.",
-        },
-        { status: 500 },
+        { error: "O serviço de IA ainda não está configurado." },
+        { status: 503 },
       );
     }
 
@@ -553,23 +428,19 @@ export async function POST(request: Request) {
       typeof mensagem !== "string"
     ) {
       return Response.json(
-        { error: "Dados do pedido inválidos." },
+        { error: "Os dados enviados são inválidos." },
         { status: 400 },
       );
     }
 
-    if (
-      !disciplina.trim() ||
-      !classe.trim() ||
-      !tema.trim()
-    ) {
+    if (!disciplina.trim() || !classe.trim() || !tema.trim()) {
       return Response.json(
         { error: "Disciplina, classe e tema são obrigatórios." },
         { status: 400 },
       );
     }
 
-    if (mensagem.length > 5000) {
+    if (mensagem.length > MAX_MESSAGE_LENGTH) {
       return Response.json(
         { error: "A mensagem é demasiado longa." },
         { status: 400 },
@@ -581,14 +452,18 @@ export async function POST(request: Request) {
     if (imagem !== null) {
       if (!(imagem instanceof File)) {
         return Response.json(
-          { error: "Ficheiro de imagem inválido." },
+          { error: "O ficheiro enviado é inválido." },
           { status: 400 },
         );
       }
 
-      if (!ALLOWED_IMAGE_TYPES.includes(imagem.type)) {
+      if (
+        !ALLOWED_IMAGE_TYPES.includes(
+          imagem.type as (typeof ALLOWED_IMAGE_TYPES)[number],
+        )
+      ) {
         return Response.json(
-          { error: "Formato de imagem não suportado." },
+          { error: "Formato não suportado. Envia JPG, PNG ou WEBP." },
           { status: 400 },
         );
       }
@@ -605,42 +480,38 @@ export async function POST(request: Request) {
 
     if (!mensagem.trim() && !ficheiroImagem) {
       return Response.json(
-        { error: "Escreve uma mensagem ou envia uma imagem." },
+        { error: "Escreve uma mensagem ou envia uma fotografia." },
         { status: 400 },
       );
     }
 
-    const historico = validarHistorico(
-      formData.get("historico"),
-    );
+    const historico = validarHistorico(formData.get("historico"));
+    const estado = validarEstado(formData.get("estadoTutor"));
 
     const instrucoes = criarInstrucoesTutor(
       disciplina.trim(),
       classe.trim(),
       tema.trim(),
       exercicio.trim(),
+      estado,
     );
+
+    type ParteGemini =
+      | { text: string }
+      | { inlineData: { mimeType: string; data: string } };
 
     const contents: Array<{
       role: "user" | "model";
-      parts: Array<
-        | { text: string }
-        | { inlineData: { mimeType: string; data: string } }
-      >;
+      parts: ParteGemini[];
     }> = historico.map((item) => ({
-      role: item.role === "assistant" ? "model" as const : "user" as const,
+      role: item.role === "assistant" ? "model" : "user",
       parts: [{ text: item.content }],
     }));
 
-    const partesAtuais: Array<
-      | { text: string }
-      | { inlineData: { mimeType: string; data: string } }
-    > = [];
+    const partesAtuais: ParteGemini[] = [];
 
-    if (ficheiroImagem) { 
-      const bytes = Buffer.from(
-        await ficheiroImagem.arrayBuffer(),
-      );
+    if (ficheiroImagem) {
+      const bytes = Buffer.from(await ficheiroImagem.arrayBuffer());
 
       partesAtuais.push({
         inlineData: {
@@ -651,8 +522,9 @@ export async function POST(request: Request) {
     }
 
     partesAtuais.push({
-      text: mensagem.trim() ||
-        "Analisa a fotografia enviada e ajuda-me a compreender este exercício.",
+      text:
+        mensagem.trim() ||
+        "Analisa a fotografia enviada e ajuda-me a compreender o exercício.",
     });
 
     contents.push({
@@ -667,15 +539,18 @@ export async function POST(request: Request) {
         systemInstruction: instrucoes,
         responseMimeType: "application/json",
         responseSchema: respostaSchema,
-        temperature: 0.5,
-        maxOutputTokens: 1200,
+        temperature: 0.35,
+        maxOutputTokens: 1600,
       },
     });
 
     const textoResposta = resultado.text;
 
     if (!textoResposta) {
-      throw new Error("O Gemini devolveu uma resposta vazia.");
+      return Response.json(
+        { error: "O tutor não conseguiu produzir uma resposta. Tenta novamente." },
+        { status: 502 },
+      );
     }
 
     let respostaInterpretada: unknown;
@@ -683,24 +558,17 @@ export async function POST(request: Request) {
     try {
       respostaInterpretada = JSON.parse(textoResposta);
     } catch {
-      console.error("Resposta inválida do Gemini:", textoResposta);
-
+      console.error("Resposta JSON inválida do Gemini.");
       return Response.json(
-        {
-          error: "Não foi possível interpretar a resposta do tutor.",
-        },
+        { error: "Não foi possível interpretar a resposta do tutor." },
         { status: 502 },
       );
     }
 
     if (!validarRespostaTutor(respostaInterpretada)) {
-      console.error(
-        "Formato inesperado devolvido pelo Gemini:",
-        respostaInterpretada,
-      );
-
+      console.error("O Gemini devolveu uma estrutura fora do formato esperado.");
       return Response.json(
-        { error: "O tutor devolveu uma resposta inválida." },
+        { error: "O tutor devolveu uma resposta num formato inválido." },
         { status: 502 },
       );
     }
@@ -709,16 +577,420 @@ export async function POST(request: Request) {
   } catch (error: unknown) {
     console.error("ERRO NA API GEMINI TUTOR:", error);
 
-    const mensagemErro =
-      error instanceof Error
-        ? error.message
-        : "Erro inesperado ao comunicar com o Gemini.";
+    const resultadoErro = obterMensagemErro(error);
 
     return Response.json(
-      {
-        error: mensagemErro,
-      },
-      { status: 500 },
+      { error: resultadoErro.mensagem },
+      { status: resultadoErro.status },
     );
   }
 }
+
+
+
+// import { GoogleGenAI, Type } from "@google/genai";
+
+// // export const runtime = "nodejs";
+
+// const apiKey = process.env.GEMINI_API_KEY;
+// const model = process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
+
+// const ai = apiKey
+//   ? new GoogleGenAI({ apiKey })
+//   : null;
+
+// const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+// const MAX_HISTORY_MESSAGES = 12;
+
+// const ALLOWED_IMAGE_TYPES = [
+//   "image/jpeg",
+//   "image/png",
+//   "image/webp",
+// ];
+
+// type PapelHistorico = "user" | "assistant";
+
+// type HistoricoItem = {
+//   role: PapelHistorico;
+//   content: string;
+// };
+
+// type ModoTutor =
+//   | "explicacao"
+//   | "pergunta"
+//   | "pista"
+//   | "correcao"
+//   | "conclusao";
+
+// type RespostaTutor = {
+//   titulo: string;
+//   mensagem: string;
+//   modo: ModoTutor;
+//   pergunta: string | null;
+//   opcoes: string[];
+// };
+
+// const respostaSchema = {
+//   type: Type.OBJECT,
+//   properties: {
+//     titulo: {
+//       type: Type.STRING,
+//       description: "Título curto da etapa pedagógica.",
+//     },
+//     mensagem: {
+//       type: Type.STRING,
+//       description: "Explicação ou feedback dirigido ao estudante.",
+//     },
+//     modo: {
+//       type: Type.STRING,
+//       enum: [
+//         "explicacao",
+//         "pergunta",
+//         "pista",
+//         "correcao",
+//         "conclusao",
+//       ],
+//     },
+//     pergunta: {
+//       type: Type.STRING,
+//       nullable: true,
+//       description: "Pergunta de verificação ou null.",
+//     },
+//     opcoes: {
+//       type: Type.ARRAY,
+//       items: {
+//         type: Type.STRING,
+//       },
+//       description: "Opções de resposta. Array vazio quando não aplicável.",
+//     },
+//   },
+//   required: [
+//     "titulo",
+//     "mensagem",
+//     "modo",
+//     "pergunta",
+//     "opcoes",
+//   ],
+// };
+
+// function criarInstrucoesTutor(
+//   disciplina: string,
+//   classe: string,
+//   tema: string,
+//   exercicio: string,
+// ): string {
+//   return `
+// És um professor particular especializado em ensino escolar.
+
+// CONTEXTO DO ESTUDANTE:
+// - Disciplina: ${disciplina}
+// - Classe: ${classe}
+// - Tema: ${tema}
+// - Exercício inicial: ${exercicio || "O estudante poderá enviar um exercício."}
+
+// A TUA MISSÃO:
+// Ensinar o estudante a compreender e resolver problemas, não apenas fornecer respostas.
+
+// REGRAS PEDAGÓGICAS:
+
+// 1. Utiliza português simples, claro e natural, adequado à classe do estudante.
+// 2. Utiliza exemplos do quotidiano moçambicano sempre que forem relevantes.
+// 3. Divide problemas complexos em pequenas etapas.
+// 4. Apresenta apenas uma etapa de aprendizagem de cada vez.
+// 5. Explica o conceito antes de pedir ao estudante que o aplique.
+// 6. Faz perguntas para verificar se o estudante compreendeu.
+// 7. Quando o estudante errar, não o humilhes. Explica onde está a dificuldade e oferece uma pista.
+// 8. Se o estudante não compreender, reformula a explicação com um exemplo mais simples.
+// 9. Não reveles imediatamente a solução completa de um exercício.
+// 10. Quando o estudante demonstrar compreensão, avança para a etapa seguinte.
+// 11. No final, apresenta uma conclusão com a resolução organizada e um pequeno desafio.
+// 12. Nao te esquecas para questoes que precisa aprenstar formulas deves apresentar
+// 13. Evite escrever explicacoes longas. Se a explicacao for longa, divide em varias etapas.
+
+// IMAGENS:
+// - Analisa cuidadosamente as fotografias enviadas.
+// - Identifica o enunciado, os dados, as fórmulas e as perguntas.
+// - Se a fotografia estiver ilegível, pede outra imagem ou que o estudante escreva o enunciado.
+// - Não inventes dados que não estejam visíveis.
+
+// COMPORTAMENTO:
+// - Se for a primeira mensagem, acolhe o estudante e começa pelo primeiro conceito necessário.
+// - Se o estudante responder a uma pergunta, avalia a resposta antes de avançar.
+// - Se pedir uma pista, oferece uma pista sem entregar imediatamente a solução.
+// - Se responder correctamente, reconhece o progresso e apresenta a próxima etapa.
+// - Se pedir para repetir, explica de outra maneira.
+
+// FORMATO:
+// Devolve sempre uma resposta estruturada com:
+// - titulo
+// - mensagem
+// - modo
+// - pergunta
+// - opcoes
+
+// Nunca acrescentes texto fora da estrutura JSON.
+// `;
+// }
+
+// function validarHistorico(valor: FormDataEntryValue | null): HistoricoItem[] {
+//   if (typeof valor !== "string") {
+//     return [];
+//   }
+
+//   try {
+//     const dados: unknown = JSON.parse(valor);
+
+//     if (!Array.isArray(dados)) {
+//       return [];
+//     }
+
+//     return dados
+//       .filter((item: unknown): item is HistoricoItem => {
+//         if (typeof item !== "object" || item === null) {
+//           return false;
+//         }
+
+//         const registo = item as Record<string, unknown>;
+
+//         return (
+//           (registo.role === "user" ||
+//             registo.role === "assistant") &&
+//           typeof registo.content === "string"
+//         );
+//       })
+//       .slice(-MAX_HISTORY_MESSAGES)
+//       .map((item) => ({
+//         role: item.role,
+//         content: item.content.slice(0, 5000),
+//       }));
+//   } catch {
+//     return [];
+//   }
+// }
+
+// function validarRespostaTutor(valor: unknown): valor is RespostaTutor {
+//   if (typeof valor !== "object" || valor === null) {
+//     return false;
+//   }
+
+//   const resposta = valor as Record<string, unknown>;
+
+//   const modos: ModoTutor[] = [
+//     "explicacao",
+//     "pergunta",
+//     "pista",
+//     "correcao",
+//     "conclusao",
+//   ];
+
+//   return (
+//     typeof resposta.titulo === "string" &&
+//     typeof resposta.mensagem === "string" &&
+//     typeof resposta.modo === "string" &&
+//     modos.includes(resposta.modo as ModoTutor) &&
+//     (typeof resposta.pergunta === "string" ||
+//       resposta.pergunta === null) &&
+//     Array.isArray(resposta.opcoes) &&
+//     resposta.opcoes.every(
+//       (opcao: unknown) => typeof opcao === "string",
+//     )
+//   );
+// }
+
+// export async function POST(request: Request) {
+//   try {
+//     if (!apiKey || !ai) {
+//       return Response.json(
+//         {
+//           error: "GEMINI_API_KEY não está configurada no servidor.",
+//         },
+//         { status: 500 },
+//       );
+//     }
+
+//     const formData = await request.formData();
+
+//     const disciplina = formData.get("disciplina");
+//     const classe = formData.get("classe");
+//     const tema = formData.get("tema");
+//     const exercicio = formData.get("exercicio");
+//     const mensagem = formData.get("mensagem");
+//     const imagem = formData.get("imagem");
+
+//     if (
+//       typeof disciplina !== "string" ||
+//       typeof classe !== "string" ||
+//       typeof tema !== "string" ||
+//       typeof exercicio !== "string" ||
+//       typeof mensagem !== "string"
+//     ) {
+//       return Response.json(
+//         { error: "Dados do pedido inválidos." },
+//         { status: 400 },
+//       );
+//     }
+
+//     if (
+//       !disciplina.trim() ||
+//       !classe.trim() ||
+//       !tema.trim()
+//     ) {
+//       return Response.json(
+//         { error: "Disciplina, classe e tema são obrigatórios." },
+//         { status: 400 },
+//       );
+//     }
+
+//     if (mensagem.length > 5000) {
+//       return Response.json(
+//         { error: "A mensagem é demasiado longa." },
+//         { status: 400 },
+//       );
+//     }
+
+//     let ficheiroImagem: File | null = null;
+
+//     if (imagem !== null) {
+//       if (!(imagem instanceof File)) {
+//         return Response.json(
+//           { error: "Ficheiro de imagem inválido." },
+//           { status: 400 },
+//         );
+//       }
+
+//       if (!ALLOWED_IMAGE_TYPES.includes(imagem.type)) {
+//         return Response.json(
+//           { error: "Formato de imagem não suportado." },
+//           { status: 400 },
+//         );
+//       }
+
+//       if (imagem.size > MAX_IMAGE_SIZE) {
+//         return Response.json(
+//           { error: "A imagem não pode ultrapassar 5 MB." },
+//           { status: 400 },
+//         );
+//       }
+
+//       ficheiroImagem = imagem;
+//     }
+
+//     if (!mensagem.trim() && !ficheiroImagem) {
+//       return Response.json(
+//         { error: "Escreve uma mensagem ou envia uma imagem." },
+//         { status: 400 },
+//       );
+//     }
+
+//     const historico = validarHistorico(
+//       formData.get("historico"),
+//     );
+
+//     const instrucoes = criarInstrucoesTutor(
+//       disciplina.trim(),
+//       classe.trim(),
+//       tema.trim(),
+//       exercicio.trim(),
+//     );
+
+//     const contents: Array<{
+//       role: "user" | "model";
+//       parts: Array<
+//         | { text: string }
+//         | { inlineData: { mimeType: string; data: string } }
+//       >;
+//     }> = historico.map((item) => ({
+//       role: item.role === "assistant" ? "model" as const : "user" as const,
+//       parts: [{ text: item.content }],
+//     }));
+
+//     const partesAtuais: Array<
+//       | { text: string }
+//       | { inlineData: { mimeType: string; data: string } }
+//     > = [];
+
+//     if (ficheiroImagem) { 
+//       const bytes = Buffer.from(
+//         await ficheiroImagem.arrayBuffer(),
+//       );
+
+//       partesAtuais.push({
+//         inlineData: {
+//           mimeType: ficheiroImagem.type,
+//           data: bytes.toString("base64"),
+//         },
+//       });
+//     }
+
+//     partesAtuais.push({
+//       text: mensagem.trim() ||
+//         "Analisa a fotografia enviada e ajuda-me a compreender este exercício.",
+//     });
+
+//     contents.push({
+//       role: "user",
+//       parts: partesAtuais,
+//     });
+
+//     const resultado = await ai.models.generateContent({
+//       model,
+//       contents,
+//       config: {
+//         systemInstruction: instrucoes,
+//         responseMimeType: "application/json",
+//         responseSchema: respostaSchema,
+//         temperature: 0.5,
+//         maxOutputTokens: 1200,
+//       },
+//     });
+
+//     const textoResposta = resultado.text;
+
+//     if (!textoResposta) {
+//       throw new Error("O Gemini devolveu uma resposta vazia.");
+//     }
+
+//     let respostaInterpretada: unknown;
+
+//     try {
+//       respostaInterpretada = JSON.parse(textoResposta);
+//     } catch {
+//       console.error("Resposta inválida do Gemini:", textoResposta);
+
+//       return Response.json(
+//         {
+//           error: "Não foi possível interpretar a resposta do tutor.",
+//         },
+//         { status: 502 },
+//       );
+//     }
+
+//     if (!validarRespostaTutor(respostaInterpretada)) {
+//       console.error(
+//         "Formato inesperado devolvido pelo Gemini:",
+//         respostaInterpretada,
+//       );
+
+//       return Response.json(
+//         { error: "O tutor devolveu uma resposta inválida." },
+//         { status: 502 },
+//       );
+//     }
+
+//     return Response.json(respostaInterpretada);
+//   } catch (error: unknown) {
+//     console.error("ERRO NA API GEMINI TUTOR:", error);
+
+//     const mensagemErro =
+//       error instanceof Error
+//         ? error.message
+//         : "Erro inesperado ao comunicar com o Gemini.";
+
+//     return Response.json(
+//       {
+//         error: mensagemErro,
+//       },
+//       { status: 500 },
+//     );
+//   }
+// }
