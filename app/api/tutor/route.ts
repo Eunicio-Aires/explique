@@ -635,7 +635,7 @@ export async function POST(request: Request) {
       | { inlineData: { mimeType: string; data: string } }
     > = [];
 
-    if (ficheiroImagem) {
+    if (ficheiroImagem) { 
       const bytes = Buffer.from(
         await ficheiroImagem.arrayBuffer(),
       );
