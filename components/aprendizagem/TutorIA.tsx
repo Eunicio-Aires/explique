@@ -742,11 +742,46 @@ type VisualTutor = {
     descricao: string;
 } | null;
 
+type FasePedagogica =
+    | "diagnostico"
+    | "revisao"
+    | "aprendizagem"
+    | "resolucao"
+    | "verificacao"
+    | "consolidacao"
+    | "conclusao";
+
+type NivelTutor = "basico" | "intermedio" | "avancado";
+
+type DiagnosticoTutor = {
+    nivel: NivelTutor;
+    dificuldades: string[];
+    conhecimentosDominados: string[];
+    necessitaRevisao: boolean;
+};
+
+type TipoProximoPasso =
+    | "explicar"
+    | "perguntar"
+    | "dar_pista"
+    | "verificar"
+    | "avancar";
+
+type ProximoPassoTutor = {
+    objetivo: string;
+    tipo: TipoProximoPasso;
+};
+
 type RespostaTutor = {
     titulo: string;
     mensagem: string;
     modo: ModoTutor;
     etapa: EtapaTutor;
+
+    fasePedagogica: FasePedagogica;
+    diagnostico: DiagnosticoTutor;
+    proximoPasso: ProximoPassoTutor;
+
     dados: DadoExercicio[];
     formulaLatex: string | null;
     pergunta: string | null;
@@ -754,6 +789,7 @@ type RespostaTutor = {
     aguardaResposta: boolean;
     visual: VisualTutor;
 };
+
 
 type Mensagem = {
     id: string;
@@ -767,11 +803,16 @@ type HistoricoItem = {
     content: string;
 };
 
+
 type EstadoTutor = {
     etapa: EtapaTutor | null;
     dados: DadoExercicio[];
     formulaLatex: string | null;
+
+    fasePedagogica: FasePedagogica | null;
+    diagnostico: DiagnosticoTutor;
 };
+
 
 type TutorIAProps = {
     disciplina: string;
@@ -844,6 +885,62 @@ function validarResposta(data: unknown): data is RespostaTutor {
 
     const resposta = data as Record<string, unknown>;
 
+    const fases: FasePedagogica[] = [
+        "diagnostico",
+        "revisao",
+        "aprendizagem",
+        "resolucao",
+        "verificacao",
+        "consolidacao",
+        "conclusao",
+    ];
+
+    const niveis: NivelTutor[] = [
+        "basico",
+        "intermedio",
+        "avancado",
+    ];
+
+    const tiposProximoPasso: TipoProximoPasso[] = [
+        "explicar",
+        "perguntar",
+        "dar_pista",
+        "verificar",
+        "avancar",
+    ];
+
+    const diagnostico = resposta.diagnostico as
+        | Record<string, unknown>
+        | undefined;
+
+    const proximoPasso = resposta.proximoPasso as
+        | Record<string, unknown>
+        | undefined;
+
+    const diagnosticoValido =
+        typeof diagnostico === "object" &&
+        diagnostico !== null &&
+        typeof diagnostico.nivel === "string" &&
+        niveis.includes(diagnostico.nivel as NivelTutor) &&
+        Array.isArray(diagnostico.dificuldades) &&
+        diagnostico.dificuldades.every(
+            (item: unknown) => typeof item === "string",
+        ) &&
+        Array.isArray(diagnostico.conhecimentosDominados) &&
+        diagnostico.conhecimentosDominados.every(
+            (item: unknown) => typeof item === "string",
+        ) &&
+        typeof diagnostico.necessitaRevisao === "boolean";
+
+    const proximoPassoValido =
+        typeof proximoPasso === "object" &&
+        proximoPasso !== null &&
+        typeof proximoPasso.objetivo === "string" &&
+        typeof proximoPasso.tipo === "string" &&
+        tiposProximoPasso.includes(
+            proximoPasso.tipo as TipoProximoPasso,
+        );
+
     const modos: ModoTutor[] = [
         "explicacao",
         "pergunta",
@@ -873,8 +970,7 @@ function validarResposta(data: unknown): data is RespostaTutor {
         (typeof resposta.visual === "object" &&
             resposta.visual !== null &&
             typeof (resposta.visual as Record<string, unknown>).tipo === "string" &&
-            typeof (resposta.visual as Record<string, unknown>).descricao ===
-            "string");
+            typeof (resposta.visual as Record<string, unknown>).descricao === "string");
 
     return (
         typeof resposta.titulo === "string" &&
@@ -883,6 +979,10 @@ function validarResposta(data: unknown): data is RespostaTutor {
         modos.includes(resposta.modo as ModoTutor) &&
         typeof resposta.etapa === "string" &&
         etapas.includes(resposta.etapa as EtapaTutor) &&
+        typeof resposta.fasePedagogica === "string" &&
+        fases.includes(resposta.fasePedagogica as FasePedagogica) &&
+        diagnosticoValido &&
+        proximoPassoValido &&
         dadosValidos &&
         (typeof resposta.formulaLatex === "string" ||
             resposta.formulaLatex === null) &&
@@ -903,6 +1003,21 @@ function obterTituloEtapa(etapa: EtapaTutor): string {
     return ETAPAS.find((item) => item.id === etapa)?.titulo ?? "Aprendizagem";
 }
 
+
+function obterTituloFase(fase: FasePedagogica): string {
+    const titulos: Record<FasePedagogica, string> = {
+        diagnostico: "A avaliar conhecimentos",
+        revisao: "A rever conhecimentos",
+        aprendizagem: "A aprender um conceito",
+        resolucao: "A resolver o exercício",
+        verificacao: "A verificar compreensão",
+        consolidacao: "A consolidar aprendizagem",
+        conclusao: "Aprendizagem concluída",
+    };
+
+    return titulos[fase];
+}
+
 export default function TutorIA({
     disciplina,
     classe,
@@ -921,11 +1036,20 @@ export default function TutorIA({
     const [erro, setErro] = useState<string | null>(null);
     const [iniciado, setIniciado] = useState(false);
 
+
     const [estadoTutor, setEstadoTutor] = useState<EstadoTutor>({
         etapa: null,
         dados: [],
         formulaLatex: null,
+        fasePedagogica: null,
+        diagnostico: {
+            nivel: "intermedio",
+            dificuldades: [],
+            conhecimentosDominados: [],
+            necessitaRevisao: false,
+        },
     });
+
 
     const inputImagemRef = useRef<HTMLInputElement>(null);
     const mensagensRef = useRef<HTMLDivElement>(null);
@@ -1099,11 +1223,15 @@ export default function TutorIA({
 
             setMensagens((anteriores) => [...anteriores, novaResposta]);
 
+
             setEstadoTutor({
                 etapa: resposta.etapa,
                 dados: resposta.dados,
                 formulaLatex: resposta.formulaLatex,
+                fasePedagogica: resposta.fasePedagogica,
+                diagnostico: resposta.diagnostico,
             });
+
 
             setHistorico((anterior) =>
                 [
@@ -1165,12 +1293,38 @@ export default function TutorIA({
             etapa: null,
             dados: [],
             formulaLatex: null,
+            fasePedagogica: null,
+            diagnostico: {
+                nivel: "intermedio",
+                dificuldades: [],
+                conhecimentosDominados: [],
+                necessitaRevisao: false,
+            },
         });
 
         if (inputImagemRef.current) {
             inputImagemRef.current.value = "";
         }
     }
+
+    // function novaConversa() {
+    //     setMensagens([]);
+    //     setHistorico([]);
+    //     setTexto("");
+    //     setImagem(null);
+    //     setErro(null);
+    //     setIniciado(false);
+
+    //     setEstadoTutor({
+    //         etapa: null,
+    //         dados: [],
+    //         formulaLatex: null,
+    //     });
+
+    //     if (inputImagemRef.current) {
+    //         inputImagemRef.current.value = "";
+    //     }
+    // }
 
     function obterIconeModo(modo: ModoTutor) {
         switch (modo) {
@@ -1398,6 +1552,9 @@ export default function TutorIA({
                                                 {obterIconeModo(resposta.modo)}
                                                 {resposta.titulo}
                                             </span>
+                                            <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-medium text-violet-700">
+    {obterTituloFase(resposta.fasePedagogica)}
+</span>
 
                                             <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-medium text-blue-700">
                                                 {obterTituloEtapa(resposta.etapa)}
@@ -1464,9 +1621,9 @@ export default function TutorIA({
 
                                     {/* Pergunta */}
                                     {resposta?.pergunta && (
-                                        <p className="mt-4 font-semibold text-slate-800">
-                                            {resposta.pergunta}
-                                        </p>
+                                        <div className="mt-4 font-semibold text-slate-800">
+                                            <MathText content={resposta.pergunta} />
+                                        </div>
                                     )}
 
                                     {/* Opções */}
@@ -1549,6 +1706,71 @@ export default function TutorIA({
                                             </p>
                                         </div>
                                     )}
+
+
+{resposta && (
+    <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
+        <div className="mb-2 flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-700">
+                Percurso de aprendizagem
+            </span>
+
+            <span className="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-medium capitalize text-blue-700">
+                Nível {resposta.diagnostico.nivel}
+            </span>
+        </div>
+
+        {resposta.diagnostico.conhecimentosDominados.length > 0 && (
+            <div className="mb-2">
+                <p className="mb-1 text-[10px] font-semibold uppercase text-emerald-700">
+                    Já demonstrou compreender
+                </p>
+
+                <div className="flex flex-wrap gap-1.5">
+                    {resposta.diagnostico.conhecimentosDominados.map(
+                        (item, index) => (
+                            <span
+                                key={`${mensagem.id}-dominado-${index}`}
+                                className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] text-emerald-700"
+                            >
+                                {item}
+                            </span>
+                        ),
+                    )}
+                </div>
+            </div>
+        )}
+
+        {resposta.diagnostico.dificuldades.length > 0 && (
+            <div>
+                <p className="mb-1 text-[10px] font-semibold uppercase text-amber-700">
+                    Conceitos a reforçar
+                </p>
+
+                <div className="flex flex-wrap gap-1.5">
+                    {resposta.diagnostico.dificuldades.map(
+                        (item, index) => (
+                            <span
+                                key={`${mensagem.id}-dificuldade-${index}`}
+                                className="rounded-full bg-amber-50 px-2 py-1 text-[10px] text-amber-700"
+                            >
+                                {item}
+                            </span>
+                        ),
+                    )}
+                </div>
+            </div>
+        )}
+
+        {resposta.diagnostico.dificuldades.length === 0 &&
+            resposta.diagnostico.conhecimentosDominados.length === 0 && (
+                <p className="text-xs leading-5 text-slate-500">
+                    Estamos a conhecer o teu nível de compreensão.
+                </p>
+            )}
+    </div>
+)}
+
                                 </div>
                             </div>
                         </div>

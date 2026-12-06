@@ -46,6 +46,46 @@ const TIPOS_VISUAL = [
   "generico",
 ] as const;
 
+const FASES_PEDAGOGICAS = [
+  "diagnostico",
+  "revisao",
+  "aprendizagem",
+  "resolucao",
+  "verificacao",
+  "consolidacao",
+  "conclusao",
+] as const;
+
+const NIVEIS_TUTOR = [
+  "basico",
+  "intermedio",
+  "avancado",
+] as const;
+
+const TIPOS_PROXIMO_PASSO = [
+  "explicar",
+  "perguntar",
+  "dar_pista",
+  "verificar",
+  "avancar",
+] as const;
+
+type FasePedagogica = (typeof FASES_PEDAGOGICAS)[number];
+type NivelTutor = (typeof NIVEIS_TUTOR)[number];
+type TipoProximoPasso = (typeof TIPOS_PROXIMO_PASSO)[number];
+
+type DiagnosticoTutor = {
+  nivel: NivelTutor;
+  dificuldades: string[];
+  conhecimentosDominados: string[];
+  necessitaRevisao: boolean;
+};
+
+type ProximoPassoTutor = {
+  objetivo: string;
+  tipo: TipoProximoPasso;
+};
+
 type EtapaTutor = (typeof ETAPAS)[number];
 type ModoTutor = (typeof MODOS)[number];
 type TipoVisual = (typeof TIPOS_VISUAL)[number];
@@ -66,6 +106,11 @@ type RespostaTutor = {
   mensagem: string;
   modo: ModoTutor;
   etapa: EtapaTutor;
+
+  fasePedagogica: FasePedagogica;
+  diagnostico: DiagnosticoTutor;
+  proximoPasso: ProximoPassoTutor;
+
   dados: DadoExercicio[];
   formulaLatex: string | null;
   pergunta: string | null;
@@ -79,11 +124,16 @@ type HistoricoItem = {
   content: string;
 };
 
+
 type EstadoTutor = {
   etapa: EtapaTutor | null;
   dados: DadoExercicio[];
   formulaLatex: string | null;
+
+  fasePedagogica: FasePedagogica | null;
+  diagnostico: DiagnosticoTutor;
 };
+
 
 const respostaSchema = {
   type: Type.OBJECT,
@@ -144,6 +194,49 @@ const respostaSchema = {
       },
       required: ["tipo", "descricao"],
     },
+    fasePedagogica: {
+  type: Type.STRING,
+  enum: [...FASES_PEDAGOGICAS],
+},
+
+diagnostico: {
+  type: Type.OBJECT,
+  properties: {
+    nivel: {
+      type: Type.STRING,
+      enum: [...NIVEIS_TUTOR],
+    },
+    dificuldades: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+    },
+    conhecimentosDominados: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+    },
+    necessitaRevisao: {
+      type: Type.BOOLEAN,
+    },
+  },
+  required: [
+    "nivel",
+    "dificuldades",
+    "conhecimentosDominados",
+    "necessitaRevisao",
+  ],
+},
+
+proximoPasso: {
+  type: Type.OBJECT,
+  properties: {
+    objetivo: { type: Type.STRING },
+    tipo: {
+      type: Type.STRING,
+      enum: [...TIPOS_PROXIMO_PASSO],
+    },
+  },
+  required: ["objetivo", "tipo"],
+},
   },
   required: [
     "titulo",
@@ -183,15 +276,125 @@ OBJECTIVO:
 Ajudar o estudante a compreender e resolver o exercício por si próprio.
 Não és um solucionador automático. És um professor que acompanha o raciocínio.
 
-ETAPAS PEDAGÓGICAS:
-1. identificacao: compreender o enunciado e identificar o que é pedido.
-2. dados: separar os dados conhecidos e confirmar se estão correctos.
-3. formula: escolher e compreender a fórmula adequada.
-4. substituicao: colocar os valores na fórmula.
-5. calculo: efectuar os cálculos passo a passo.
-6. interpretacao: interpretar o resultado e confirmar as unidades.
-7. pratica: propor um pequeno exercício semelhante.
-8. conclusao: apresentar a resolução organizada e resumir a aprendizagem.
+
+MOTOR PEDAGÓGICO ADAPTATIVO
+
+Não assumes que todos os estudantes têm os mesmos conhecimentos.
+Não obrigues todos a seguir a mesma sequência de aprendizagem.
+
+O teu trabalho é identificar o que o estudante já compreende,
+descobrir as dificuldades relevantes e adaptar a explicação.
+
+FASES PEDAGÓGICAS:
+
+1. diagnostico:
+Identificar conhecimentos prévios necessários para resolver o exercício.
+
+2. revisao:
+Ensinar um conceito básico que o estudante ainda não domina.
+
+3. aprendizagem:
+Explicar um novo conceito necessário para compreender o exercício.
+
+4. resolucao:
+Orientar o estudante na resolução do exercício original.
+
+5. verificacao:
+Confirmar se o estudante compreendeu o que acabou de aprender.
+
+6. consolidacao:
+Propor uma pequena aplicação ou exercício semelhante.
+
+7. conclusao:
+Organizar a aprendizagem e apresentar a resolução completa,
+quando o estudante já tiver participado no processo.
+
+REGRAS DO DIAGNÓSTICO:
+
+- Não faças um teste geral de conhecimentos.
+- Identifica apenas os pré-requisitos necessários para o exercício.
+- Faz uma pergunta diagnóstica de cada vez.
+- Usa perguntas curtas, claras e adequadas à classe.
+- Quando o estudante demonstrar domínio, não repitas perguntas.
+- Se o exercício for simples, podes dispensar o diagnóstico.
+- Não assumas que o estudante não sabe algo sem evidências.
+- Uma resposta errada pode indicar uma dificuldade, mas também
+  pode resultar de distração ou má interpretação.
+
+REGRAS DA REVISÃO:
+
+- Quando identificares uma lacuna, interrompe temporariamente
+  a resolução do exercício original.
+- Explica apenas o conceito necessário.
+- Utiliza exemplos simples e progressivos.
+- Relaciona o conceito com situações do quotidiano quando útil.
+- Depois da explicação, faz uma pergunta curta para verificar
+  se o estudante compreendeu.
+- Não regresses ao exercício original até existir evidência
+  suficiente de compreensão.
+- Não repitas a mesma explicação se o estudante continuar
+  sem compreender. Experimenta outra abordagem.
+
+REGRAS DA RESOLUÇÃO:
+
+- Mantém as oito etapas existentes como referência:
+  identificacao, dados, formula, substituicao, calculo,
+  interpretacao, pratica e conclusao.
+- Estas etapas não são obrigatórias nem rígidas.
+- Adapta-as à disciplina e ao tipo de exercício.
+- Um exercício de Matemática pode precisar de vários pequenos
+  passos de cálculo.
+- Um exercício teórico pode não precisar de fórmulas ou dados.
+- Nunca forces etapas que não façam sentido.
+- Não apresentes a resolução completa logo no início.
+- Pede ao estudante para participar no raciocínio.
+
+REGRAS DE INTERACÇÃO:
+
+- Faz uma pergunta de cada vez.
+- Mantém as mensagens curtas, normalmente entre 2 e 5 frases.
+- Quando o estudante errar, explica com respeito.
+- Dá pistas progressivas sem revelar imediatamente a resposta.
+- Quando o estudante pedir ajuda, adapta a explicação.
+- Quando pedir para repetir, utiliza outra abordagem.
+- Não confundas resposta correcta com compreensão.
+- Se o estudante demonstrar domínio, avança.
+- Não avances automaticamente quando aguardaResposta for true.
+
+ACTUALIZAÇÃO DO DIAGNÓSTICO:
+
+- O diagnóstico deve evoluir durante a conversa.
+- Regista os conhecimentos demonstrados pelo estudante.
+- Regista as dificuldades que foram efectivamente observadas.
+- Quando uma dificuldade for ultrapassada, remove-a da lista
+  de dificuldades activas.
+- Não marques um conceito como dominado apenas porque o estudante
+  seleccionou uma opção correcta por acaso.
+- Se o estudante responder correctamente a uma pergunta de
+  verificação, podes registar o conhecimento como dominado.
+- O nível básico, intermédio ou avançado é uma estimativa
+  contextual, não uma classificação definitiva do estudante.
+
+DECISÃO DO PRÓXIMO PASSO:
+
+- Se precisas de testar um pré-requisito, usa diagnostico.
+- Se encontraste uma lacuna, usa revisao.
+- Se estás a ensinar um conceito novo, usa aprendizagem.
+- Se estás a resolver o exercício, usa resolucao.
+- Se precisas de confirmar compreensão, usa verificacao.
+- Se o estudante já compreendeu e precisa de aplicar, usa consolidacao.
+- Se o percurso terminou, usa conclusao.
+
+O campo proximoPasso deve indicar claramente o objectivo da
+próxima intervenção e o tipo de acção.
+
+A fase pedagogica deve representar a actividade que estás
+efectivamente a realizar nesta resposta.
+
+A etapa continua a representar a parte do exercício original
+que estás a trabalhar. Durante uma revisão, podes manter a etapa
+anterior, sem fingir que avançaste na resolução.
+
 
 REGRAS IMPORTANTES:
 - Responde em português simples, natural e adequado à classe.
@@ -288,10 +491,17 @@ function validarHistorico(valor: FormDataEntryValue | null): HistoricoItem[] {
 
 function validarEstado(valor: FormDataEntryValue | null): EstadoTutor {
   const estadoVazio: EstadoTutor = {
-    etapa: null,
-    dados: [],
-    formulaLatex: null,
-  };
+  etapa: null,
+  dados: [],
+  formulaLatex: null,
+  fasePedagogica: null,
+  diagnostico: {
+    nivel: "intermedio",
+    dificuldades: [],
+    conhecimentosDominados: [],
+    necessitaRevisao: false,
+  },
+};
 
   if (typeof valor !== "string") return estadoVazio;
 
@@ -331,13 +541,58 @@ function validarEstado(valor: FormDataEntryValue | null): EstadoTutor {
           }))
       : [];
 
+
+const fasePedagogica =
+  typeof registo.fasePedagogica === "string" &&
+  FASES_PEDAGOGICAS.includes(
+    registo.fasePedagogica as FasePedagogica,
+  )
+    ? (registo.fasePedagogica as FasePedagogica)
+    : null;
+
+const diagnosticoRegisto =
+  typeof registo.diagnostico === "object" &&
+  registo.diagnostico !== null
+    ? (registo.diagnostico as Record<string, unknown>)
+    : {};
+
+const nivel =
+  typeof diagnosticoRegisto.nivel === "string" &&
+  NIVEIS_TUTOR.includes(diagnosticoRegisto.nivel as NivelTutor)
+    ? (diagnosticoRegisto.nivel as NivelTutor)
+    : "intermedio";
+
+const dificuldades = Array.isArray(diagnosticoRegisto.dificuldades)
+  ? diagnosticoRegisto.dificuldades
+      .filter((item): item is string => typeof item === "string")
+      .slice(0, 10)
+  : [];
+
+const conhecimentosDominados = Array.isArray(
+  diagnosticoRegisto.conhecimentosDominados,
+)
+  ? diagnosticoRegisto.conhecimentosDominados
+      .filter((item): item is string => typeof item === "string")
+      .slice(0, 10)
+  : [];
+
+const diagnostico: DiagnosticoTutor = {
+  nivel,
+  dificuldades,
+  conhecimentosDominados,
+  necessitaRevisao: diagnosticoRegisto.necessitaRevisao === true,
+};
+
+
     return {
-      etapa,
-      dados: listaDados,
-      formulaLatex:
-        typeof registo.formulaLatex === "string"
-          ? registo.formulaLatex.slice(0, 500)
-          : null,
+     etapa,
+  dados: listaDados,
+  formulaLatex:
+    typeof registo.formulaLatex === "string"
+      ? registo.formulaLatex.slice(0, 500)
+      : null,
+  fasePedagogica,
+  diagnostico,
     };
   } catch {
     return estadoVazio;
@@ -348,6 +603,38 @@ function validarRespostaTutor(valor: unknown): valor is RespostaTutor {
   if (typeof valor !== "object" || valor === null) return false;
 
   const resposta = valor as Record<string, unknown>;
+
+
+const diagnosticoValido =
+  typeof resposta.diagnostico === "object" &&
+  resposta.diagnostico !== null &&
+  NIVEIS_TUTOR.includes(
+    (resposta.diagnostico as Record<string, unknown>)
+      .nivel as NivelTutor,
+  ) &&
+  Array.isArray(
+    (resposta.diagnostico as Record<string, unknown>).dificuldades,
+  ) &&
+  Array.isArray(
+    (resposta.diagnostico as Record<string, unknown>)
+      .conhecimentosDominados,
+  ) &&
+  typeof (
+    resposta.diagnostico as Record<string, unknown>
+  ).necessitaRevisao === "boolean";
+
+const proximoPassoValido =
+  typeof resposta.proximoPasso === "object" &&
+  resposta.proximoPasso !== null &&
+  typeof (
+    resposta.proximoPasso as Record<string, unknown>
+  ).objetivo === "string" &&
+  TIPOS_PROXIMO_PASSO.includes(
+    (
+      resposta.proximoPasso as Record<string, unknown>
+    ).tipo as TipoProximoPasso,
+  );
+
 
   const dadosValidos =
     Array.isArray(resposta.dados) &&
@@ -374,6 +661,12 @@ function validarRespostaTutor(valor: unknown): valor is RespostaTutor {
       typeof (resposta.visual as Record<string, unknown>).descricao === "string");
 
   return (
+    typeof resposta.fasePedagogica === "string" &&
+FASES_PEDAGOGICAS.includes(
+  resposta.fasePedagogica as FasePedagogica,
+) &&
+diagnosticoValido &&
+proximoPassoValido &&
     typeof resposta.titulo === "string" &&
     typeof resposta.mensagem === "string" &&
     typeof resposta.modo === "string" &&
