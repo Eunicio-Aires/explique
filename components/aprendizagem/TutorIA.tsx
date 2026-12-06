@@ -910,6 +910,7 @@ export default function TutorIA({
 }: TutorIAProps) {
     const [mensagens, setMensagens] = useState<Mensagem[]>([]);
     const [historico, setHistorico] = useState<HistoricoItem[]>([]);
+    const ultimaRespostaRef = useRef<HTMLDivElement>(null);
 
     const [texto, setTexto] = useState("");
     const [imagem, setImagem] = useState<File | null>(null);
@@ -956,15 +957,30 @@ export default function TutorIA({
     }, [imagem]);
 
     useEffect(() => {
-        const elemento = mensagensRef.current;
+        if (!carregando && mensagens.length > 0) {
+            const ultimaMensagem = mensagens[mensagens.length - 1];
 
-        if (elemento) {
-            elemento.scrollTo({
-                top: elemento.scrollHeight,
-                behavior: "smooth",
-            });
+            if (ultimaMensagem.role === "assistant") {
+                requestAnimationFrame(() => {
+                    ultimaRespostaRef.current?.scrollIntoView({
+                        behavior: "smooth",
+                        block: "start",
+                    });
+                });
+            }
         }
     }, [mensagens, carregando]);
+
+    // useEffect(() => {
+    //     const elemento = mensagensRef.current;
+
+    //     if (elemento) {
+    //         elemento.scrollTo({
+    //             top: elemento.scrollHeight,
+    //             behavior: "smooth",
+    //         });
+    //     }
+    // }, [mensagens, carregando]);
 
     function adicionarImagem(event: ChangeEvent<HTMLInputElement>) {
         const ficheiro = event.target.files?.[0];
@@ -1292,7 +1308,7 @@ export default function TutorIA({
                             compreender cada conceito e resolver exercícios passo a passo.
                         </p>
 
-                        {exercicio && (
+                        {/* {exercicio && (
                             <div className="mb-6 w-full max-w-lg rounded-2xl border border-blue-100 bg-blue-50/60 p-4 text-left">
                                 <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-blue-700">
                                     Exercício proposto
@@ -1301,6 +1317,18 @@ export default function TutorIA({
                                 <p className="text-sm leading-6 text-slate-700">
                                     {exercicio}
                                 </p>
+                            </div>
+                        )} */}
+
+                        {exercicio && (
+                            <div className="mb-6 w-full max-w-lg rounded-2xl border border-blue-100 bg-blue-50/60 p-4 text-left">
+                                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-blue-700">
+                                    Exercício proposto
+                                </p>
+
+                                <div className="text-sm leading-6 text-slate-700">
+                                    <MathText content={exercicio} />
+                                </div>
                             </div>
                         )}
 
@@ -1326,7 +1354,14 @@ export default function TutorIA({
 
                     return (
                         <div
+                            // key={mensagem.id}
                             key={mensagem.id}
+                            ref={
+                                mensagem.role === "assistant" &&
+                                    mensagem.id === mensagens[mensagens.length - 1]?.id
+                                    ? ultimaRespostaRef
+                                    : undefined
+                            }
                             className={`flex gap-3 ${isUser ? "flex-row-reverse" : "flex-row"
                                 }`}
                         >
@@ -1387,15 +1422,15 @@ export default function TutorIA({
                                                         className="grid grid-cols-3 gap-2 px-3 py-2 text-xs"
                                                     >
                                                         <span className="font-semibold text-slate-700">
-                                                            {dado.simbolo}
+                                                            <MathText content={dado.simbolo} />
                                                         </span>
 
                                                         <span className="text-slate-600">
-                                                            {dado.valor}
+                                                            <MathText content={dado.valor} />
                                                         </span>
 
                                                         <span className="text-slate-500">
-                                                            {dado.unidade || "—"}
+                                                            <MathText content={dado.unidade || "—"} />
                                                         </span>
                                                     </div>
                                                 ))}
