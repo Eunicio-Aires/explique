@@ -786,7 +786,8 @@ type MathTextProps = {
     block?: boolean;
 };
 
-function MathText({ content, block = false }: MathTextProps) {
+// function MathText({ content, block = false }: MathTextProps) {
+export function MathText({ content, block = false }: MathTextProps) {
     // Converte delimitadores LaTeX para os delimitadores
     // reconhecidos pelo remark-math.
     const textoFormatado = content
