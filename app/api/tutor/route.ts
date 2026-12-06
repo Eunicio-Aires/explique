@@ -242,6 +242,14 @@ FORMATAÇÃO MATEMÁTICA:
 - Não escrevas fórmulas matemáticas entre aspas ou em blocos de código.
 - Explica o significado dos símbolos utilizados.
 - Evita misturar fórmulas complexas no meio de parágrafos longos.
+OPÇÕES DE RESPOSTA:
+- As opções também podem conter expressões matemáticas.
+- Utiliza LaTeX delimitado por $...$ dentro das opções.
+- Exemplo: "$\\frac{1}{2}$".
+- Não escrevas comandos matemáticos como código simples.
+- Mantém cada opção curta e fácil de compreender.
+- Evita opções com explicações demasiado longas.
+- A resposta correcta deve ser uma das opções apresentadas e que a opcao correta seja de forma randomica.
 
 FORMATO:
 Devolve exclusivamente um objecto JSON com todos os campos definidos no esquema.
