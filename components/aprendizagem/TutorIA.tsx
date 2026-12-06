@@ -1554,7 +1554,7 @@ export default function TutorIA({
           <textarea
             value={texto}
             onChange={(event) => setTexto(event.target.value)}
-            placeholder="Escreve a tua dúvida ou resposta..."
+            placeholder="tua dúvida ou resposta..."
             rows={1}
             disabled={carregando}
             className="max-h-32 min-h-11 flex-1 resize-y bg-transparent px-2 py-3 text-sm text-slate-800 outline-none placeholder:text-slate-400 disabled:opacity-50"
