@@ -1653,13 +1653,23 @@ export default function TutorIA({
 
                                             {/* <div className="overflow-x-auto text-center font-mono text-sm text-slate-800">
                         {resposta.formulaLatex}
+
                       </div> */}
-                                            <div className="overflow-x-auto text-center text-base text-slate-800">
+
+                      {resposta.formulaLatex && (
+    <div className="min-w-0 text-center text-base text-slate-800">
+        <MathText
+            content={resposta.formulaLatex}
+            block
+        />
+    </div>
+)}
+                                            {/* <div className="overflow-x-auto text-center text-base text-slate-800">
                                                 <MathText
                                                     content={resposta.formulaLatex}
                                                     block
                                                 />
-                                            </div>
+                                            </div> */}
 
                                             <p className="mt-2 text-[10px] text-slate-500">
                                                 Notação matemática da fórmula
