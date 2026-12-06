@@ -1583,9 +1583,9 @@ export default function TutorIA({
           </button>
         </div>
 
-        <p className="mt-3 text-center text-xs text-slate-400">
+        {/* <p className="mt-3 text-center text-xs text-slate-400">
           O objectivo é aprenderes a resolver, não apenas copiar respostas.
-        </p>
+        </p> */}
       </form>
     </section>
   );

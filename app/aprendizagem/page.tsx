@@ -8,7 +8,7 @@ export default function FisicaPage() {
       classe="11.ª classe"
       tema="equações exponenciais"
       exercicio="Resolve a seguinte equação exponencial em \(\mathbb{R}\) (conjunto dos números reais):
-\(2^{x+1}+2^{x}=24\)"
+      \(2^{x+1}+2^{x}=24\)"
     />
   );
 }
