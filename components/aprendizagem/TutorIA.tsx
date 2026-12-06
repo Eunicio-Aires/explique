@@ -822,27 +822,36 @@ type TutorIAProps = {
 };
 
 
+
 type MathTextProps = {
     content: string;
     block?: boolean;
 };
 
-// function MathText({ content, block = false }: MathTextProps) {
-export function MathText({ content, block = false }: MathTextProps) {
-    // Converte delimitadores LaTeX para os delimitadores
-    // reconhecidos pelo remark-math.
+export function MathText({
+    content,
+    block = false,
+}: MathTextProps) {
+    // Normaliza os delimitadores para o remark-math.
     const textoFormatado = content
+        .trim()
         .replace(/\\\(/g, "$")
         .replace(/\\\)/g, "$")
         .replace(/\\\[/g, "$$")
         .replace(/\\\]/g, "$$");
 
-    const conteudo = block
-        ? `$$\n${textoFormatado}\n$$`
-        : textoFormatado;
+    // Verifica se já existem delimitadores matemáticos.
+    const jaContemFormula =
+        /\$\$[\s\S]*?\$\$|\$[^$\n]+?\$/.test(textoFormatado);
+
+    // Só envolve a expressão se ainda não estiver formatada.
+    const conteudo =
+        block && !jaContemFormula
+            ? `$$\n${textoFormatado}\n$$`
+            : textoFormatado;
 
     return (
-        <div className="math-content min-w-0 overflow-x-auto">
+        <div className="math-content min-w-0 max-w-full overflow-x-auto">
             <ReactMarkdown
                 remarkPlugins={[remarkMath]}
                 rehypePlugins={[rehypeKatex]}
@@ -859,6 +868,45 @@ export function MathText({ content, block = false }: MathTextProps) {
         </div>
     );
 }
+
+
+// type MathTextProps = {
+//     content: string;
+//     block?: boolean;
+// };
+
+// // function MathText({ content, block = false }: MathTextProps) {
+// export function MathText({ content, block = false }: MathTextProps) {
+//     // Converte delimitadores LaTeX para os delimitadores
+//     // reconhecidos pelo remark-math.
+//     const textoFormatado = content
+//         .replace(/\\\(/g, "$")
+//         .replace(/\\\)/g, "$")
+//         .replace(/\\\[/g, "$$")
+//         .replace(/\\\]/g, "$$");
+
+//     const conteudo = block
+//         ? `$$\n${textoFormatado}\n$$`
+//         : textoFormatado;
+
+//     return (
+//         <div className="math-content min-w-0 overflow-x-auto">
+//             <ReactMarkdown
+//                 remarkPlugins={[remarkMath]}
+//                 rehypePlugins={[rehypeKatex]}
+//                 components={{
+//                     p: ({ children }) => (
+//                         <p className="mb-2 last:mb-0 leading-7">
+//                             {children}
+//                         </p>
+//                     ),
+//                 }}
+//             >
+//                 {conteudo}
+//             </ReactMarkdown>
+//         </div>
+//     );
+// }
 
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
