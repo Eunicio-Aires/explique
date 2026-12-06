@@ -1245,10 +1245,10 @@ export default function TutorIA({
                                 <div
                                     key={etapa.id}
                                     className={`flex items-center gap-1.5 text-[10px] ${actual
-                                            ? "font-semibold text-blue-700"
-                                            : concluida
-                                                ? "text-emerald-600"
-                                                : "text-slate-400"
+                                        ? "font-semibold text-blue-700"
+                                        : concluida
+                                            ? "text-emerald-600"
+                                            : "text-slate-400"
                                         }`}
                                 >
                                     {concluida ? (
@@ -1256,8 +1256,8 @@ export default function TutorIA({
                                     ) : (
                                         <span
                                             className={`flex h-4 w-4 items-center justify-center rounded-full border text-[9px] ${actual
-                                                    ? "border-blue-600 bg-blue-50"
-                                                    : "border-slate-300"
+                                                ? "border-blue-600 bg-blue-50"
+                                                : "border-slate-300"
                                                 }`}
                                         >
                                             {index + 1}
@@ -1332,8 +1332,8 @@ export default function TutorIA({
                         >
                             <div
                                 className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${isUser
-                                        ? "bg-slate-100 text-slate-600"
-                                        : "bg-blue-600 text-white"
+                                    ? "bg-slate-100 text-slate-600"
+                                    : "bg-blue-600 text-white"
                                     }`}
                             >
                                 {isUser ? <User size={18} /> : <Bot size={19} />}
@@ -1352,8 +1352,8 @@ export default function TutorIA({
 
                                 <div
                                     className={`rounded-2xl px-4 py-3 text-sm leading-7 ${isUser
-                                            ? "rounded-tr-sm bg-blue-600 text-white"
-                                            : "rounded-tl-sm border border-slate-100 bg-slate-50 text-slate-700"
+                                        ? "rounded-tr-sm bg-blue-600 text-white"
+                                        : "rounded-tl-sm border border-slate-100 bg-slate-50 text-slate-700"
                                         }`}
                                 >
                                     {resposta && (
@@ -1436,7 +1436,7 @@ export default function TutorIA({
                                     {/* Opções */}
                                     {resposta && resposta.opcoes.length > 0 && (
                                         <div className="mt-4 space-y-2">
-                                            {resposta.opcoes.map((opcao, index) => (
+                                            {/* {resposta.opcoes.map((opcao, index) => (
                                                 <button
                                                     key={`${mensagem.id}-${index}`}
                                                     type="button"
@@ -1450,7 +1450,27 @@ export default function TutorIA({
 
                                                     {opcao}
                                                 </button>
+                                            ))} */}
+
+
+                                            {resposta.opcoes.map((opcao, index) => (
+                                                <button
+                                                    key={`${mensagem.id}-${index}`}
+                                                    type="button"
+                                                    disabled={carregando}
+                                                    onClick={() => selecionarOpcao(opcao)}
+                                                    className="flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-3 text-left text-sm text-slate-700 transition hover:border-blue-400 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
+                                                >
+                                                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-semibold text-slate-600">
+                                                        {String.fromCharCode(65 + index)}
+                                                    </span>
+
+                                                    <span className="min-w-0 flex-1">
+                                                        <MathText content={opcao} />
+                                                    </span>
+                                                </button>
                                             ))}
+
                                         </div>
                                     )}
 
