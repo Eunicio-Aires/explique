@@ -5,9 +5,10 @@ export default function FisicaPage() {
   return (
     <TutorIA
       disciplina="Matematica"
-      classe="8.ª Classe"
-      tema="equações do 1.º grau com uma incógnita"
-      exercicio="Resolve a seguinte equação em \(\mathbb{Q}\) (conjunto dos números racionais): 3(x-2)+4=2x+5"
+      classe="11.ª classe"
+      tema="equações exponenciais"
+      exercicio="Resolve a seguinte equação exponencial em \(\mathbb{R}\) (conjunto dos números reais):
+\(2^{x+1}+2^{x}=24\)"
     />
   );
 }
