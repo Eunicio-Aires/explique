@@ -1601,8 +1601,8 @@ export default function TutorIA({
                                                 {resposta.titulo}
                                             </span>
                                             <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-medium text-violet-700">
-    {obterTituloFase(resposta.fasePedagogica)}
-</span>
+                                                {obterTituloFase(resposta.fasePedagogica)}
+                                            </span>
 
                                             <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-medium text-blue-700">
                                                 {obterTituloEtapa(resposta.etapa)}
@@ -1645,37 +1645,26 @@ export default function TutorIA({
                                     )}
 
                                     {/* Fórmula */}
-                                    {resposta?.formulaLatex && (
+
+                                    {resposta?.formulaLatex?.trim() && (
                                         <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50 p-3">
-                                            <p className="mb-2 text-xs font-semibold text-blue-700">
+                                            <p className="mb-3 text-xs font-semibold text-blue-700">
                                                 Fórmula
                                             </p>
 
-                                            {/* <div className="overflow-x-auto text-center font-mono text-sm text-slate-800">
-                        {resposta.formulaLatex}
-
-                      </div> */}
-
-                      {resposta.formulaLatex && (
-    <div className="min-w-0 text-center text-base text-slate-800">
-        <MathText
-            content={resposta.formulaLatex}
-            block
-        />
-    </div>
-)}
-                                            {/* <div className="overflow-x-auto text-center text-base text-slate-800">
+                                            <div className="min-w-0 overflow-x-auto text-center text-base text-slate-800">
                                                 <MathText
                                                     content={resposta.formulaLatex}
                                                     block
                                                 />
-                                            </div> */}
+                                            </div>
 
                                             <p className="mt-2 text-[10px] text-slate-500">
                                                 Notação matemática da fórmula
                                             </p>
                                         </div>
                                     )}
+
 
                                     {/* Pergunta */}
                                     {resposta?.pergunta && (
@@ -1766,68 +1755,68 @@ export default function TutorIA({
                                     )}
 
 
-{resposta && (
-    <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
-        <div className="mb-2 flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-slate-700">
-                Percurso de aprendizagem
-            </span>
+                                    {resposta && (
+                                        <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
+                                            <div className="mb-2 flex items-center justify-between gap-2">
+                                                <span className="text-xs font-semibold text-slate-700">
+                                                    Percurso de aprendizagem
+                                                </span>
 
-            <span className="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-medium capitalize text-blue-700">
-                Nível {resposta.diagnostico.nivel}
-            </span>
-        </div>
+                                                <span className="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-medium capitalize text-blue-700">
+                                                    Nível {resposta.diagnostico.nivel}
+                                                </span>
+                                            </div>
 
-        {resposta.diagnostico.conhecimentosDominados.length > 0 && (
-            <div className="mb-2">
-                <p className="mb-1 text-[10px] font-semibold uppercase text-emerald-700">
-                    Já demonstrou compreender
-                </p>
+                                            {resposta.diagnostico.conhecimentosDominados.length > 0 && (
+                                                <div className="mb-2">
+                                                    <p className="mb-1 text-[10px] font-semibold uppercase text-emerald-700">
+                                                        Já demonstrou compreender
+                                                    </p>
 
-                <div className="flex flex-wrap gap-1.5">
-                    {resposta.diagnostico.conhecimentosDominados.map(
-                        (item, index) => (
-                            <span
-                                key={`${mensagem.id}-dominado-${index}`}
-                                className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] text-emerald-700"
-                            >
-                                {item}
-                            </span>
-                        ),
-                    )}
-                </div>
-            </div>
-        )}
+                                                    <div className="flex flex-wrap gap-1.5">
+                                                        {resposta.diagnostico.conhecimentosDominados.map(
+                                                            (item, index) => (
+                                                                <span
+                                                                    key={`${mensagem.id}-dominado-${index}`}
+                                                                    className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] text-emerald-700"
+                                                                >
+                                                                    {item}
+                                                                </span>
+                                                            ),
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            )}
 
-        {resposta.diagnostico.dificuldades.length > 0 && (
-            <div>
-                <p className="mb-1 text-[10px] font-semibold uppercase text-amber-700">
-                    Conceitos a reforçar
-                </p>
+                                            {resposta.diagnostico.dificuldades.length > 0 && (
+                                                <div>
+                                                    <p className="mb-1 text-[10px] font-semibold uppercase text-amber-700">
+                                                        Conceitos a reforçar
+                                                    </p>
 
-                <div className="flex flex-wrap gap-1.5">
-                    {resposta.diagnostico.dificuldades.map(
-                        (item, index) => (
-                            <span
-                                key={`${mensagem.id}-dificuldade-${index}`}
-                                className="rounded-full bg-amber-50 px-2 py-1 text-[10px] text-amber-700"
-                            >
-                                {item}
-                            </span>
-                        ),
-                    )}
-                </div>
-            </div>
-        )}
+                                                    <div className="flex flex-wrap gap-1.5">
+                                                        {resposta.diagnostico.dificuldades.map(
+                                                            (item, index) => (
+                                                                <span
+                                                                    key={`${mensagem.id}-dificuldade-${index}`}
+                                                                    className="rounded-full bg-amber-50 px-2 py-1 text-[10px] text-amber-700"
+                                                                >
+                                                                    {item}
+                                                                </span>
+                                                            ),
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            )}
 
-        {resposta.diagnostico.dificuldades.length === 0 &&
-            resposta.diagnostico.conhecimentosDominados.length === 0 && (
-                <p className="text-xs leading-5 text-slate-500">
-                    Estamos a conhecer o teu nível de compreensão.
-                </p>
-            )}
-    </div>
-)}
+                                            {resposta.diagnostico.dificuldades.length === 0 &&
+                                                resposta.diagnostico.conhecimentosDominados.length === 0 && (
+                                                    <p className="text-xs leading-5 text-slate-500">
+                                                        Estamos a conhecer o teu nível de compreensão.
+                                                    </p>
+                                                )}
+                                        </div>
+                                    )}
 
                                 </div>
                             </div>
