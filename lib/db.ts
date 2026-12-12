@@ -57,3 +57,4 @@ export async function connectDB() {
   global.mongooseGlobal = cached;
   return cached.conn;
 }
+
