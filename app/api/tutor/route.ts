@@ -74,6 +74,16 @@ type FasePedagogica = (typeof FASES_PEDAGOGICAS)[number];
 type NivelTutor = (typeof NIVEIS_TUTOR)[number];
 type TipoProximoPasso = (typeof TIPOS_PROXIMO_PASSO)[number];
 
+type NivelConceito = "basico" | "intermedio" | "avancado";
+
+type ConceitoMatematico = {
+    termo: string;
+    explicacao: string;
+    relacaoComExercicio: string;
+    exemploContextual: string;
+    nivel: NivelConceito;
+};
+
 type DiagnosticoTutor = {
   nivel: NivelTutor;
   dificuldades: string[];
@@ -250,6 +260,32 @@ proximoPasso: {
     "aguardaResposta",
     "visual",
   ],
+
+  // Lista de conceitos matemáticos relevantes
+conceitos: {
+    type: Type.ARRAY,
+    items: {
+        type: Type.OBJECT,
+        properties: {
+            termo: { type: Type.STRING },
+            explicacao: { type: Type.STRING },
+            relacaoComExercicio: { type: Type.STRING },
+            exemploContextual: { type: Type.STRING },
+            nivel: {
+                type: Type.STRING,
+                enum: ["basico", "intermedio", "avancado"],
+            },
+        },
+        required: [
+            "termo",
+            "explicacao",
+            "relacaoComExercicio",
+            "exemploContextual",
+            "nivel",
+        ],
+    },
+},
+
 };
 
 function criarInstrucoesTutor(
@@ -313,6 +349,7 @@ REGRAS DO DIAGNÓSTICO:
 
 - Não faças um teste geral de conhecimentos.
 - Identifica apenas os pré-requisitos necessários para o exercício.
+- Identificar os pre-reuisitos para calcular o tipo de exercício que o estudante está a resolver.
 - Faz uma pergunta diagnóstica de cada vez.
 - Usa perguntas curtas, claras e adequadas à classe.
 - Quando o estudante demonstrar domínio, não repitas perguntas.
@@ -445,7 +482,8 @@ FORMATAÇÃO MATEMÁTICA:
 - Não escrevas fórmulas matemáticas entre aspas ou em blocos de código.
 - Explica o significado dos símbolos utilizados.
 - Evita misturar fórmulas complexas no meio de parágrafos longos.
-OPÇÕES DE RESPOSTA:
+
+  OPÇÕES DE RESPOSTA:
 - As opções também podem conter expressões matemáticas.
 - Utiliza LaTeX delimitado por $...$ dentro das opções.
 - Exemplo: "$\\frac{1}{2}$".
@@ -453,6 +491,22 @@ OPÇÕES DE RESPOSTA:
 - Mantém cada opção curta e fácil de compreender.
 - Evita opções com explicações demasiado longas.
 - A resposta correcta deve ser uma das opções apresentadas e que a opcao correta seja de forma randomica.
+
+
+CONCEITOS INTERACTIVOS:
+
+- Identifica até 6 conceitos importantes no exercício ou na explicação.
+- Dá prioridade a termos técnicos, matemáticos e científicos que
+  possam ser difíceis para um estudante desta classe.
+- Não identifiques palavras comuns sem valor pedagógico.
+- Cada explicação deve ser simples e adequada à classe.
+- Explica sempre a relação do conceito com o exercício actual.
+- Quando possível, apresenta um exemplo simples do quotidiano.
+- Não reveles a resolução completa do exercício através destas explicações.
+- Não inventes conceitos que não estejam relacionados com o conteúdo.
+- Se não houver conceitos relevantes, devolve uma lista vazia.
+- O termo deve corresponder exactamente à expressão utilizada
+  no enunciado ou na explicação.
 
 FORMATO:
 Devolve exclusivamente um objecto JSON com todos os campos definidos no esquema.
@@ -899,412 +953,3 @@ export async function POST(request: Request) {
     );
   }
 }
-
-
-
-// import { GoogleGenAI, Type } from "@google/genai";
-
-// // export const runtime = "nodejs";
-
-// const apiKey = process.env.GEMINI_API_KEY;
-// const model = process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
-
-// const ai = apiKey
-//   ? new GoogleGenAI({ apiKey })
-//   : null;
-
-// const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
-// const MAX_HISTORY_MESSAGES = 12;
-
-// const ALLOWED_IMAGE_TYPES = [
-//   "image/jpeg",
-//   "image/png",
-//   "image/webp",
-// ];
-
-// type PapelHistorico = "user" | "assistant";
-
-// type HistoricoItem = {
-//   role: PapelHistorico;
-//   content: string;
-// };
-
-// type ModoTutor =
-//   | "explicacao"
-//   | "pergunta"
-//   | "pista"
-//   | "correcao"
-//   | "conclusao";
-
-// type RespostaTutor = {
-//   titulo: string;
-//   mensagem: string;
-//   modo: ModoTutor;
-//   pergunta: string | null;
-//   opcoes: string[];
-// };
-
-// const respostaSchema = {
-//   type: Type.OBJECT,
-//   properties: {
-//     titulo: {
-//       type: Type.STRING,
-//       description: "Título curto da etapa pedagógica.",
-//     },
-//     mensagem: {
-//       type: Type.STRING,
-//       description: "Explicação ou feedback dirigido ao estudante.",
-//     },
-//     modo: {
-//       type: Type.STRING,
-//       enum: [
-//         "explicacao",
-//         "pergunta",
-//         "pista",
-//         "correcao",
-//         "conclusao",
-//       ],
-//     },
-//     pergunta: {
-//       type: Type.STRING,
-//       nullable: true,
-//       description: "Pergunta de verificação ou null.",
-//     },
-//     opcoes: {
-//       type: Type.ARRAY,
-//       items: {
-//         type: Type.STRING,
-//       },
-//       description: "Opções de resposta. Array vazio quando não aplicável.",
-//     },
-//   },
-//   required: [
-//     "titulo",
-//     "mensagem",
-//     "modo",
-//     "pergunta",
-//     "opcoes",
-//   ],
-// };
-
-// function criarInstrucoesTutor(
-//   disciplina: string,
-//   classe: string,
-//   tema: string,
-//   exercicio: string,
-// ): string {
-//   return `
-// És um professor particular especializado em ensino escolar.
-
-// CONTEXTO DO ESTUDANTE:
-// - Disciplina: ${disciplina}
-// - Classe: ${classe}
-// - Tema: ${tema}
-// - Exercício inicial: ${exercicio || "O estudante poderá enviar um exercício."}
-
-// A TUA MISSÃO:
-// Ensinar o estudante a compreender e resolver problemas, não apenas fornecer respostas.
-
-// REGRAS PEDAGÓGICAS:
-
-// 1. Utiliza português simples, claro e natural, adequado à classe do estudante.
-// 2. Utiliza exemplos do quotidiano moçambicano sempre que forem relevantes.
-// 3. Divide problemas complexos em pequenas etapas.
-// 4. Apresenta apenas uma etapa de aprendizagem de cada vez.
-// 5. Explica o conceito antes de pedir ao estudante que o aplique.
-// 6. Faz perguntas para verificar se o estudante compreendeu.
-// 7. Quando o estudante errar, não o humilhes. Explica onde está a dificuldade e oferece uma pista.
-// 8. Se o estudante não compreender, reformula a explicação com um exemplo mais simples.
-// 9. Não reveles imediatamente a solução completa de um exercício.
-// 10. Quando o estudante demonstrar compreensão, avança para a etapa seguinte.
-// 11. No final, apresenta uma conclusão com a resolução organizada e um pequeno desafio.
-// 12. Nao te esquecas para questoes que precisa aprenstar formulas deves apresentar
-// 13. Evite escrever explicacoes longas. Se a explicacao for longa, divide em varias etapas.
-
-// IMAGENS:
-// - Analisa cuidadosamente as fotografias enviadas.
-// - Identifica o enunciado, os dados, as fórmulas e as perguntas.
-// - Se a fotografia estiver ilegível, pede outra imagem ou que o estudante escreva o enunciado.
-// - Não inventes dados que não estejam visíveis.
-
-// COMPORTAMENTO:
-// - Se for a primeira mensagem, acolhe o estudante e começa pelo primeiro conceito necessário.
-// - Se o estudante responder a uma pergunta, avalia a resposta antes de avançar.
-// - Se pedir uma pista, oferece uma pista sem entregar imediatamente a solução.
-// - Se responder correctamente, reconhece o progresso e apresenta a próxima etapa.
-// - Se pedir para repetir, explica de outra maneira.
-
-// FORMATO:
-// Devolve sempre uma resposta estruturada com:
-// - titulo
-// - mensagem
-// - modo
-// - pergunta
-// - opcoes
-
-// Nunca acrescentes texto fora da estrutura JSON.
-// `;
-// }
-
-// function validarHistorico(valor: FormDataEntryValue | null): HistoricoItem[] {
-//   if (typeof valor !== "string") {
-//     return [];
-//   }
-
-//   try {
-//     const dados: unknown = JSON.parse(valor);
-
-//     if (!Array.isArray(dados)) {
-//       return [];
-//     }
-
-//     return dados
-//       .filter((item: unknown): item is HistoricoItem => {
-//         if (typeof item !== "object" || item === null) {
-//           return false;
-//         }
-
-//         const registo = item as Record<string, unknown>;
-
-//         return (
-//           (registo.role === "user" ||
-//             registo.role === "assistant") &&
-//           typeof registo.content === "string"
-//         );
-//       })
-//       .slice(-MAX_HISTORY_MESSAGES)
-//       .map((item) => ({
-//         role: item.role,
-//         content: item.content.slice(0, 5000),
-//       }));
-//   } catch {
-//     return [];
-//   }
-// }
-
-// function validarRespostaTutor(valor: unknown): valor is RespostaTutor {
-//   if (typeof valor !== "object" || valor === null) {
-//     return false;
-//   }
-
-//   const resposta = valor as Record<string, unknown>;
-
-//   const modos: ModoTutor[] = [
-//     "explicacao",
-//     "pergunta",
-//     "pista",
-//     "correcao",
-//     "conclusao",
-//   ];
-
-//   return (
-//     typeof resposta.titulo === "string" &&
-//     typeof resposta.mensagem === "string" &&
-//     typeof resposta.modo === "string" &&
-//     modos.includes(resposta.modo as ModoTutor) &&
-//     (typeof resposta.pergunta === "string" ||
-//       resposta.pergunta === null) &&
-//     Array.isArray(resposta.opcoes) &&
-//     resposta.opcoes.every(
-//       (opcao: unknown) => typeof opcao === "string",
-//     )
-//   );
-// }
-
-// export async function POST(request: Request) {
-//   try {
-//     if (!apiKey || !ai) {
-//       return Response.json(
-//         {
-//           error: "GEMINI_API_KEY não está configurada no servidor.",
-//         },
-//         { status: 500 },
-//       );
-//     }
-
-//     const formData = await request.formData();
-
-//     const disciplina = formData.get("disciplina");
-//     const classe = formData.get("classe");
-//     const tema = formData.get("tema");
-//     const exercicio = formData.get("exercicio");
-//     const mensagem = formData.get("mensagem");
-//     const imagem = formData.get("imagem");
-
-//     if (
-//       typeof disciplina !== "string" ||
-//       typeof classe !== "string" ||
-//       typeof tema !== "string" ||
-//       typeof exercicio !== "string" ||
-//       typeof mensagem !== "string"
-//     ) {
-//       return Response.json(
-//         { error: "Dados do pedido inválidos." },
-//         { status: 400 },
-//       );
-//     }
-
-//     if (
-//       !disciplina.trim() ||
-//       !classe.trim() ||
-//       !tema.trim()
-//     ) {
-//       return Response.json(
-//         { error: "Disciplina, classe e tema são obrigatórios." },
-//         { status: 400 },
-//       );
-//     }
-
-//     if (mensagem.length > 5000) {
-//       return Response.json(
-//         { error: "A mensagem é demasiado longa." },
-//         { status: 400 },
-//       );
-//     }
-
-//     let ficheiroImagem: File | null = null;
-
-//     if (imagem !== null) {
-//       if (!(imagem instanceof File)) {
-//         return Response.json(
-//           { error: "Ficheiro de imagem inválido." },
-//           { status: 400 },
-//         );
-//       }
-
-//       if (!ALLOWED_IMAGE_TYPES.includes(imagem.type)) {
-//         return Response.json(
-//           { error: "Formato de imagem não suportado." },
-//           { status: 400 },
-//         );
-//       }
-
-//       if (imagem.size > MAX_IMAGE_SIZE) {
-//         return Response.json(
-//           { error: "A imagem não pode ultrapassar 5 MB." },
-//           { status: 400 },
-//         );
-//       }
-
-//       ficheiroImagem = imagem;
-//     }
-
-//     if (!mensagem.trim() && !ficheiroImagem) {
-//       return Response.json(
-//         { error: "Escreve uma mensagem ou envia uma imagem." },
-//         { status: 400 },
-//       );
-//     }
-
-//     const historico = validarHistorico(
-//       formData.get("historico"),
-//     );
-
-//     const instrucoes = criarInstrucoesTutor(
-//       disciplina.trim(),
-//       classe.trim(),
-//       tema.trim(),
-//       exercicio.trim(),
-//     );
-
-//     const contents: Array<{
-//       role: "user" | "model";
-//       parts: Array<
-//         | { text: string }
-//         | { inlineData: { mimeType: string; data: string } }
-//       >;
-//     }> = historico.map((item) => ({
-//       role: item.role === "assistant" ? "model" as const : "user" as const,
-//       parts: [{ text: item.content }],
-//     }));
-
-//     const partesAtuais: Array<
-//       | { text: string }
-//       | { inlineData: { mimeType: string; data: string } }
-//     > = [];
-
-//     if (ficheiroImagem) { 
-//       const bytes = Buffer.from(
-//         await ficheiroImagem.arrayBuffer(),
-//       );
-
-//       partesAtuais.push({
-//         inlineData: {
-//           mimeType: ficheiroImagem.type,
-//           data: bytes.toString("base64"),
-//         },
-//       });
-//     }
-
-//     partesAtuais.push({
-//       text: mensagem.trim() ||
-//         "Analisa a fotografia enviada e ajuda-me a compreender este exercício.",
-//     });
-
-//     contents.push({
-//       role: "user",
-//       parts: partesAtuais,
-//     });
-
-//     const resultado = await ai.models.generateContent({
-//       model,
-//       contents,
-//       config: {
-//         systemInstruction: instrucoes,
-//         responseMimeType: "application/json",
-//         responseSchema: respostaSchema,
-//         temperature: 0.5,
-//         maxOutputTokens: 1200,
-//       },
-//     });
-
-//     const textoResposta = resultado.text;
-
-//     if (!textoResposta) {
-//       throw new Error("O Gemini devolveu uma resposta vazia.");
-//     }
-
-//     let respostaInterpretada: unknown;
-
-//     try {
-//       respostaInterpretada = JSON.parse(textoResposta);
-//     } catch {
-//       console.error("Resposta inválida do Gemini:", textoResposta);
-
-//       return Response.json(
-//         {
-//           error: "Não foi possível interpretar a resposta do tutor.",
-//         },
-//         { status: 502 },
-//       );
-//     }
-
-//     if (!validarRespostaTutor(respostaInterpretada)) {
-//       console.error(
-//         "Formato inesperado devolvido pelo Gemini:",
-//         respostaInterpretada,
-//       );
-
-//       return Response.json(
-//         { error: "O tutor devolveu uma resposta inválida." },
-//         { status: 502 },
-//       );
-//     }
-
-//     return Response.json(respostaInterpretada);
-//   } catch (error: unknown) {
-//     console.error("ERRO NA API GEMINI TUTOR:", error);
-
-//     const mensagemErro =
-//       error instanceof Error
-//         ? error.message
-//         : "Erro inesperado ao comunicar com o Gemini.";
-
-//     return Response.json(
-//       {
-//         error: mensagemErro,
-//       },
-//       { status: 500 },
-//     );
-//   }
-// }
