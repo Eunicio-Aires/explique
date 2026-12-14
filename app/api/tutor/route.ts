@@ -689,6 +689,28 @@ const proximoPassoValido =
     ).tipo as TipoProximoPasso,
   );
 
+  // Validação dos conceitos matemáticos
+
+  const conceitosValidos =
+    Array.isArray(resposta.conceitos) &&
+    resposta.conceitos.length <= 6 &&
+    resposta.conceitos.every((item: unknown) => {
+        if (typeof item !== "object" || item === null) return false;
+
+        const conceito = item as Record<string, unknown>;
+
+        return (
+            typeof conceito.termo === "string" &&
+            conceito.termo.trim().length > 0 &&
+            typeof conceito.explicacao === "string" &&
+            typeof conceito.relacaoComExercicio === "string" &&
+            typeof conceito.exemploContextual === "string" &&
+            ["basico", "intermedio", "avancado"].includes(
+                String(conceito.nivel)
+            )
+        );
+    });
+
 
   const dadosValidos =
     Array.isArray(resposta.dados) &&

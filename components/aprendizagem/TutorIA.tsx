@@ -30,6 +30,12 @@ import {
 import ReactMarkdown from "react-markdown";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
+import {
+    Children,
+    cloneElement,
+    isValidElement,
+    type ReactNode,
+} from "react";
 
 type PapelMensagem = "user" | "assistant";
 
@@ -107,6 +113,25 @@ type ProximoPassoTutor = {
     tipo: TipoProximoPasso;
 };
 
+// type RespostaTutor = {
+//     titulo: string;
+//     mensagem: string;
+//     modo: ModoTutor;
+//     etapa: EtapaTutor;
+
+//     fasePedagogica: FasePedagogica;
+//     diagnostico: DiagnosticoTutor;
+//     proximoPasso: ProximoPassoTutor;
+
+//     dados: DadoExercicio[];
+//     formulaLatex: string | null;
+//     pergunta: string | null;
+//     opcoes: string[];
+//     aguardaResposta: boolean;
+//     visual: VisualTutor;
+//     conceitos: ConceitoMatematico[];
+// };
+
 type RespostaTutor = {
     titulo: string;
     mensagem: string;
@@ -123,6 +148,7 @@ type RespostaTutor = {
     opcoes: string[];
     aguardaResposta: boolean;
     visual: VisualTutor;
+
     conceitos: ConceitoMatematico[];
 };
 
@@ -162,11 +188,15 @@ type TutorIAProps = {
 type MathTextProps = {
     content: string;
     block?: boolean;
+    conceitos?: ConceitoMatematico[];
+    onConceitoClick?: (conceito: ConceitoMatematico) => void;
 };
 
 export function MathText({
     content,
     block = false,
+    conceitos = [],
+    onConceitoClick,
 }: MathTextProps) {
     // Normaliza os delimitadores para o remark-math.
     const textoFormatado = content
@@ -187,6 +217,21 @@ export function MathText({
             : textoFormatado;
 
     return (
+        // <div className="math-content min-w-0 max-w-full overflow-x-auto">
+        //     <ReactMarkdown
+        //         remarkPlugins={[remarkMath]}
+        //         rehypePlugins={[rehypeKatex]}
+        //         components={{
+        //             p: ({ children }) => (
+        //                 <p className="mb-2 last:mb-0 leading-7">
+        //                     {children}
+        //                 </p>
+        //             ),
+        //         }}
+        //     >
+        //         {conteudo}
+        //     </ReactMarkdown>
+        // </div>
         <div className="math-content min-w-0 max-w-full overflow-x-auto">
             <ReactMarkdown
                 remarkPlugins={[remarkMath]}
@@ -194,7 +239,13 @@ export function MathText({
                 components={{
                     p: ({ children }) => (
                         <p className="mb-2 last:mb-0 leading-7">
-                            {children}
+                            {onConceitoClick
+                                ? destacarTexto(
+                                    children,
+                                    conceitos,
+                                    onConceitoClick
+                                )
+                                : children}
                         </p>
                     ),
                 }}
@@ -226,6 +277,83 @@ const ETAPAS: { id: EtapaTutor; titulo: string }[] = [
     { id: "pratica", titulo: "Prática" },
     { id: "conclusao", titulo: "Conclusão" },
 ];
+
+// Função para destacar conceitos matemáticos em um texto.
+
+function destacarTexto(
+    children: ReactNode,
+    conceitos: ConceitoMatematico[],
+    onConceitoClick: (conceito: ConceitoMatematico) => void,
+): ReactNode {
+    return Children.map(children, (child) => {
+        if (typeof child === "string") {
+            const termos = [...conceitos].sort(
+                (a, b) => b.termo.length - a.termo.length
+            );
+
+            const padrao = termos
+                .map((item) =>
+                    item.termo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+                )
+                .join("|");
+
+            if (!padrao) return child;
+
+            const partes = child.split(
+                new RegExp(`(${padrao})`, "gi")
+            );
+
+            return partes.map((parte, index) => {
+                const conceito = termos.find(
+                    (item) =>
+                        item.termo.toLocaleLowerCase() ===
+                        parte.toLocaleLowerCase()
+                );
+
+                if (!conceito) return parte;
+
+                return (
+                    <button
+                        key={`conceito-${conceito.termo}-${index}`}
+                        type="button"
+                        onClick={() => onConceitoClick(conceito)}
+                        className="inline rounded-sm border-b border-dashed border-blue-500 bg-blue-50/70 px-0.5 font-medium text-blue-700 hover:bg-blue-100"
+                    >
+                        {parte}
+                    </button>
+                );
+            });
+        }
+
+        if (!isValidElement<{ children?: ReactNode; className?: string }>(child)) {
+            return child;
+        }
+
+        const nomeElemento =
+            typeof child.type === "string" ? child.type : "";
+
+        const classes = child.props.className ?? "";
+
+        // Não alterar código nem expressões matemáticas renderizadas.
+        if (
+            nomeElemento === "code" ||
+            nomeElemento === "pre" ||
+            classes.includes("katex")
+        ) {
+            return child;
+        }
+
+        return cloneElement(
+            child,
+            undefined,
+            destacarTexto(
+                child.props.children,
+                conceitos,
+                onConceitoClick
+            )
+        );
+    });
+}
 
 function validarResposta(data: unknown): data is RespostaTutor {
     if (typeof data !== "object" || data === null) return false;
@@ -384,6 +512,12 @@ export default function TutorIA({
     const [iniciado, setIniciado] = useState(false);
 
 
+    const [conceitoSelecionado, setConceitoSelecionado] =
+        useState<ConceitoMatematico | null>(null);
+
+    function abrirConceito(conceito: ConceitoMatematico) {
+        setConceitoSelecionado(conceito);
+    }
     const [estadoTutor, setEstadoTutor] = useState<EstadoTutor>({
         etapa: null,
         dados: [],
@@ -694,6 +828,76 @@ export default function TutorIA({
 
     return (
         <section className="w-full overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+            {/* Modal de conceito */}
+            {conceitoSelecionado && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-4">
+
+                    <section
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="conceito-modal-titulo"
+                        className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl"
+                    >
+                        <div className="mb-4 flex items-start justify-between">
+                            <div>
+                                <p className="text-xs font-semibold uppercase text-blue-600">
+                                    Conceito do exercício
+                                </p>
+
+                                <h2
+                                    id="conceito-modal-titulo"
+                                    className="text-lg font-bold text-slate-900"
+                                >
+                                    {conceitoSelecionado.termo}
+                                </h2>
+                            </div>
+
+                            <button
+                                type="button"
+                                onClick={() => setConceitoSelecionado(null)}
+                                aria-label="Fechar explicação"
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+
+                        <div className="space-y-4 text-sm leading-6 text-slate-700">
+                            <div>
+                                <p className="font-semibold">O que significa?</p>
+                                <MathText content={conceitoSelecionado.explicacao} />
+                            </div>
+
+                            <div className="rounded-xl bg-blue-50 p-3">
+                                <p className="font-semibold text-blue-700">
+                                    Neste exercício
+                                </p>
+
+                                <MathText
+                                    content={conceitoSelecionado.relacaoComExercicio}
+                                />
+                            </div>
+
+                            <div>
+                                <p className="font-semibold">Exemplo simples</p>
+
+                                <MathText
+                                    content={conceitoSelecionado.exemploContextual}
+                                />
+                            </div>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={() => setConceitoSelecionado(null)}
+                            className="mt-5 w-full rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white"
+                        >
+                            Voltar ao exercício
+                        </button>
+                    </section>
+                </div>
+            )}
+
+
             {/* Cabeçalho */}
             <div className="flex items-center justify-between gap-4 border-b border-slate-100 bg-slate-50/80 px-5 py-4 sm:px-6">
                 <div className="flex items-center gap-3">
@@ -829,7 +1033,13 @@ export default function TutorIA({
                                 </p>
 
                                 <div className="text-sm leading-6 text-slate-700">
-                                    <MathText content={exercicio} />
+                                    <MathText
+                                        content={exercicio}
+                                        conceitos={mensagens.flatMap(
+                                            (item) => item.resposta?.conceitos ?? []
+                                        )}
+                                        onConceitoClick={abrirConceito}
+                                    />
                                 </div>
                             </div>
                         )}
@@ -911,7 +1121,11 @@ export default function TutorIA({
 
                                     {/* <p className="whitespace-pre-wrap">{mensagem.content}</p>
                    */}
-                                    <MathText content={mensagem.content} />
+                                    {/* <MathText content={mensagem.content} /> */}
+                                    <MathText content={mensagem.content}
+                                        conceitos={resposta?.conceitos ?? []}
+                                        onConceitoClick={abrirConceito}
+                                    />
 
                                     {/* Dados identificados */}
                                     {resposta && resposta.dados.length > 0 && (
