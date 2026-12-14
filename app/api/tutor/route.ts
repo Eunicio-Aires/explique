@@ -700,6 +700,8 @@ const proximoPassoValido =
         const conceito = item as Record<string, unknown>;
 
         return (
+          
+          
             typeof conceito.termo === "string" &&
             conceito.termo.trim().length > 0 &&
             typeof conceito.explicacao === "string" &&
@@ -708,6 +710,7 @@ const proximoPassoValido =
             ["basico", "intermedio", "avancado"].includes(
                 String(conceito.nivel)
             )
+            
         );
     });
 
@@ -737,6 +740,9 @@ const proximoPassoValido =
       typeof (resposta.visual as Record<string, unknown>).descricao === "string");
 
   return (
+    typeof resposta.titulo === "string" &&
+    typeof resposta.mensagem === "string" &&
+
     typeof resposta.fasePedagogica === "string" &&
 FASES_PEDAGOGICAS.includes(
   resposta.fasePedagogica as FasePedagogica,
@@ -757,7 +763,8 @@ proximoPassoValido &&
     resposta.opcoes.length <= 4 &&
     resposta.opcoes.every((opcao: unknown) => typeof opcao === "string") &&
     typeof resposta.aguardaResposta === "boolean" &&
-    visualValido
+    visualValido,
+    conceitosValidos
   );
 }
 
@@ -926,11 +933,11 @@ export async function POST(request: Request) {
       model,
       contents,
       config: {
-        systemInstruction: instrucoes,
-        responseMimeType: "application/json",
-        responseSchema: respostaSchema,
-        temperature: 0.35,
-        maxOutputTokens: 1600,
+    systemInstruction: instrucoes,
+    responseMimeType: "application/json",
+    temperature: 0.35,
+    maxOutputTokens: 2000,
+
       },
     });
 
